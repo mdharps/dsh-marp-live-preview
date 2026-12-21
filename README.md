@@ -1,0 +1,162 @@
+# Marp live preview for DeepSeek Harness · v3.0
+
+**A live Marp workspace inside DeepSeek Harness (DSH).** Choose a folder of Marp Markdown decks as your home, then edit slides beside a large carousel, a linked source editor and a native DSH conversation. Export HTML, PowerPoint or PDF; sync the chosen folder's Git repository; or ask the New deck coding agent to create the next deck or worksheet.
+
+**Quick start → [QUICKSTART.md](QUICKSTART.md)**
+
+Maintainers: [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) · Validation evidence: [stress/CHECKLIST.md](stress/CHECKLIST.md)
+
+![The guided example tour open in Split view: slide carousel, source editor, chat pane and Export/GitHub controls](stress/artifacts/example-tour.png)
+
+## What it does
+
+- **Live preview and source editing.** A large active slide sits above its Markdown source, with neighbouring slides previewed at the sides. Edits render incrementally (only changed slides are re-rendered and patched into the existing preview frame), code and preview stay aligned in both directions, and the toolbar's editable **Slide [N] of M** box jumps straight to a numbered slide. **Edit slide** moves the cursor to the current slide; the follow-edit toggle (labelled **Linked scroll** in this build) can pause or restore cursor-to-preview following. Saves are revision-checked, with conflict handling and a recoverable draft if a save cannot complete.
+- **Native DSH chat beside the deck.** Each deck gets an ordinary DSH conversation in the right-hand column, using DSH's own composer, model, permissions, approvals, queue/steer and transcript rendering.
+- **Files and library.** The **Files** drawer is a recursive tree of the chosen home folder; the deck library/search and **Open decks** tray make many nested decks easy to reach. Nothing is copied out of your folder.
+- **Export.** The main **Export** button produces an **HTML web presentation** (the default) and opens it in Chrome or the fallback browser. The caret menu adds **PowerPoint (.pptx)** and **PDF document (.pdf)**. Output is written beside the deck; a same-named export is replaced, and the banner reports the path, size and the app used. A folder with the target name is refused, and a locked old export is left intact with a clear error.
+- **Git sync for the chosen home.** The **GitHub** dialog signs in through Git Credential Manager and commits, pushes or pulls the Git repository of the currently chosen home folder — never the plugin's own source folder. New untracked files need explicit confirmation, generated exports are excluded or refused, and **Pull** is fast-forward only on a clean tracked branch. There is no publish/init wizard for your deck folder.
+- **New deck.** Opens a fresh coding-agent session with an editable, unsent brief that tells the agent to read `AGENTS.md` and all linked guidance first, create promptly, make a complete `.md` deck from the project starter without waiting for confirmation, or make a worksheet PDF directly without pasting source code. A new Marp deck opens automatically in Split while the same session continues in the deck chat; a new worksheet PDF appears as a **Worksheet PDF preview** beside the coding chat with no source code shown. The New deck window polls about every 650 ms for new files and never creates anything just by opening.
+- **Optional guided tour.** On a ready or empty home you can click **Add example tour deck**. This is the only way the bundled nine-slide tour is written: it creates `plugin-tour/plugin-tour.md` inside the chosen home, opens it, and covers editing, navigation, Files/library/tabs, export, Git, the coding agent, home scope/privacy and cleanup. Clicking again reuses an existing tour without overwriting your edits; delete or edit it freely.
+
+### Export formats at a glance
+
+| Format | Where to choose it | Output beside the deck | Opens automatically in |
+|---|---|---|---|
+| HTML web presentation (default) | Main **Export** button, or caret → **HTML presentation** | `<deck>.html` (Bespoke player; CSS/JS/KaTeX inlined; your image/asset links stay relative) | Chrome, falling back to Edge/Chromium, then the OS default browser |
+| PowerPoint | Caret → **PowerPoint presentation** | `<deck>.pptx` (Marp's standard image-per-slide PowerPoint; not native editable shapes) | Microsoft PowerPoint if installed, otherwise the OS default application |
+| PDF document | Caret → **PDF document** | `<deck>.pdf` (fixed-layout pages rendered through headless Chrome/Edge) | The OS default PDF viewer |
+
+PPTX and PDF conversion need a local Chrome/Chromium/Edge; HTML conversion needs no browser. A same-named sibling file is **replaced** for every format; a folder with that name is refused. A locked target fails safely and leaves the old file intact. `autoOpen` defaults to true and can be disabled by API callers.
+
+### The optional nine-slide guided tour
+
+`examples/plugin-tour.md` is a generic, fictional coaching deck that demonstrates the plugin itself — it is not course content. It is copied into the chosen home only when you click **Add example tour deck**, and its nine slides walk through:
+
+1. **Edit here, see it there** — change the Markdown, watch the preview and **Saved** indicator.
+2. **Move around the deck** — arrows, the **Slide** box, side previews, **Edit slide** and follow-edit.
+3. **Find your way around the folder** — **Files**, the deck library and the **Open decks** tray.
+4. **Export a finished deck** — HTML by default, PPTX and PDF, same-name replacement and auto-open.
+5. **GitHub sync** — commit, push and pull the chosen home's own repository.
+6. **Ask the coding agent** — **New deck**, the guidance-first brief and automatic deck opening.
+7. **Create a worksheet PDF** — a new PDF previews beside the coding chat with no source code shown.
+8. **Scope, privacy and switching home** — one chosen home; the switch dialog and saved-first behaviour.
+9. **Cleanup and a ready checklist** — delete the tour, finish setup and start using your own decks.
+
+## First run: blank by design
+
+A fresh browser profile opens the chooser only: the DSH panel header and a centered **Choose your deck home** card. No home folder is assumed, no deck or file scan runs and no deck, tab, editor, preview or saved deck state is loaded. The chooser lists the folders registered in DSH (title and path) with **Use this folder** buttons.
+
+![Choose your deck home: a blank first run with two DSH-registered folders listed](stress/artifacts/home-onboarding.png)
+
+- **Choose once.** Selecting a folder sets it as the panel's single home; every deck operation — library, Files, render, save, assets, terminal, Git dialog and New deck — is then scoped to that folder. Choosing a folder does **not** auto-open a deck. The heading becomes **Your home folder is ready** and says to choose a deck; nothing opens automatically.
+- **No decks yet?** The empty state says **A blank home, ready when you are** and offers **Add example tour deck** and **Refresh decks**. When decks exist but none is open, the same optional example button is available.
+- **Remembered per browser profile, not globally.** The chosen home id is saved only in this browser profile's `localStorage` (`dsh.marp-live-preview.home.v1`); on reload the page re-binds that home with `POST /api/marp-preview/home`. The Host's selection lives in memory and starts blank after a Host restart. A fresh browser or profile starts blank again. A missing previous home shows a message and asks you to choose another folder.
+- **Switch home folder.** Once a home is chosen, the header shows a folder button with its title and the accessible label **Switch home folder**. It opens a modal titled **Switch home folder** (background inert): the current folder is marked **Using now**, the others offer **Use this folder**, and **Stay here** or Escape closes it. Before switching, unsaved edits in the open deck are saved; if that cannot complete, the switch is refused rather than losing work. A successful switch starts fresh in the new home — tabs, drafts, recent paths, recovered edits, export notices and the open deck are cleared — and files in the previous home are left untouched.
+- **Only DSH-registered folders can be homes.** Add a folder in DSH **Workspaces → + / Add workspace** first, then refresh the chooser. There is no arbitrary path browser in the plugin.
+
+### Home state at a glance
+
+| State | Where it lives | Lifetime / clearing |
+|---|---|---|
+| Selected home (Host) | In the plugin Host's memory | Starts `null` on every Host start; set/cleared by `POST /api/marp-preview/home` |
+| Remembered home id | Browser `localStorage` key `dsh.marp-live-preview.home.v1` | This browser profile; reload re-binds the Host to it; cleared if the folder disappears or you switch |
+| Tabs, recent paths, per-deck state | Browser `localStorage` key `dsh.marp-live-preview.v1` | This browser profile; cleared when you switch home |
+| Recovery drafts | Browser `localStorage` key `dsh.marp-live-preview.drafts.v1` | This browser profile; removed on successful save/discard; cleared when you switch home |
+| Your decks, assets, exports and Git history | Your chosen home folder on disk | Never copied into the plugin; unaffected by choosing or switching home |
+
+## Quick start at a glance
+
+1. Clone the private repository and run `npm ci` in the clone.
+2. Register your own folder of Marp decks as a DSH workspace.
+3. Install the plugin locally: **Plugins → Add plugin → local directory** → choose the cloned plugin folder.
+4. Open **Marp preview** in the DSH sidebar, choose **Use this folder** in **Choose your deck home**, then pick a deck (or add the optional guided tour).
+5. Edit, export, sync with GitHub, or open **New deck** for the coding agent.
+
+The complete walkthrough — prerequisites, folder layout, installation, switching homes, environment overrides, updating, troubleshooting and uninstall — is in **[QUICKSTART.md](QUICKSTART.md)**.
+
+## Requirements
+
+- **DSH Desktop `0.3.0-rc.3`** (tested; the plugin's `engines.dsh` range is `^0.3.0-rc.3`). Other DSH versions are untested.
+- **Node.js 22** and npm 10 (tested; package `engines.node` is `>=20`; Marp CLI requires Node.js >= 18). Node is needed for `npm ci`, export conversions and development; the committed `client.js` is already built.
+- **Git** to clone the plugin, and **Git Credential Manager** for GitHub sign-in through the dialog.
+- **Chrome, Chromium or Edge** for PPTX/PDF conversion and for opening exported HTML; **Microsoft PowerPoint** (optional) for PPTX auto-open when installed; the browser's built-in PDF viewer for the worksheet preview.
+- A **DSH model/provider** configured for deck chats and the New deck coding agent.
+- **Windows** is the primary tested platform. macOS/Linux support is partial: Terminal launching is unsupported on Linux; PowerPoint auto-open uses explicit Windows/macOS paths or the default file association fallback.
+
+## Install and use
+
+The plugin is a local DSH plugin folder: clone it, `npm ci`, then **Plugins → Add plugin → local directory** and select the clone. Register your deck folder in DSH, open **Marp preview**, and choose that folder as your home. The plugin is private at the time of writing; installing it locally does not publish or change repository visibility. See [QUICKSTART.md](QUICKSTART.md) for the exact steps.
+
+```powershell
+git clone https://github.com/mdharps/dsh-marp-live-preview.git
+cd dsh-marp-live-preview
+npm ci
+# DSH: Workspaces → + / Add workspace → your deck folder
+# DSH: Plugins → Add plugin → local directory → this clone
+# DSH sidebar: Marp preview → Choose your deck home → Use this folder
+```
+
+## Privacy and safety
+
+- **One chosen home, strictly scoped.** After you choose a folder, deck reads, saves, renders, assets, terminal opening, worksheet PDFs and the Git dialog are limited to paths validated inside that one folder. It has no telemetry or analytics and no remote service of its own; requests go to DSH's local Host routes.
+- **Blank until you choose.** A fresh profile selects nothing, scans nothing and creates nothing. Selecting a home does not open a deck or create a file. Only DSH-registered folders are offered as homes.
+- **The example tour is opt-in.** `plugin-tour/plugin-tour.md` is written only when you click **Add example tour deck** inside the chosen home. It is ordinary Markdown; edit or delete it anytime. Reusing it never overwrites edits.
+- **Chats use your DSH model/provider.** Deck conversations and the New deck agent are ordinary DSH sessions subject to your DSH account, permissions and approvals. The plugin does not send your decks to any other service.
+- **Exports overwrite by design.** A same-named sibling `.html`, `.pptx` or `.pdf` is replaced with no numbered copy or automatic backup; close an open export first if replacement fails. Exporting does not save unsaved Markdown first. Copy or rename an old export you want to keep, and do not commit generated exports.
+- **Git is real Git, on your chosen home folder.** The dialog manages that folder's repository, not the plugin clone. Tokens stay in the OS credential vault through Git Credential Manager and are redacted from URLs and errors; untracked files require explicit confirmation; generated exports are excluded or refused; no commit, push or pull happens without your action.
+- **Agents create files only when you ask.** New deck is an ordinary coding agent with workspace tools. A new Marp `.md` opens automatically; a new worksheet `.pdf` is previewed read-only with source hidden. Review what the agent writes; DSH approvals still apply.
+- **Nothing is published automatically.** The repository and npm package are private (`"private": true`); the plugin does not publish itself. Owner-only release steps are in [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md).
+
+### What can write to my home folder?
+
+| Action | Effect on the chosen home folder |
+|---|---|
+| Open the panel, choose a home, switch home, or add/remove DSH workspaces | **No files created or modified.** Choosing scans nothing; switching leaves the old home untouched. |
+| Edit and save a deck | Writes that Markdown file after a revision check; existing CRLF/LF line endings are preserved; a conflict leaves the file unchanged and keeps a recoverable draft. |
+| Export | Writes or replaces the same-named `.html`, `.pptx` or `.pdf` beside the deck; the Markdown is not saved by export. |
+| **Add example tour deck** | Creates `plugin-tour/plugin-tour.md` only on this click; reuses an existing tour without overwriting it. |
+| **New deck** coding agent | May create or edit files in the home only as you asked, using its normal workspace tools and subject to DSH approvals; a new Marp `.md` opens automatically and a new `.pdf` previews read-only. |
+| **GitHub → Commit & push** | Commits staged changes in the home's Git repository and pushes to the tracked branch; new untracked files require confirmation; generated exports are excluded/refused. |
+| **GitHub → Pull** | Fast-forward updates the home's working tree from its upstream, only when the tree is clean and an upstream exists. |
+
+## Development and verification
+
+```powershell
+npm ci                      # runtime dependencies (Marp CLI, Marp Core, …)
+npm run build               # rebuild the committed client.js from src/client.jsx
+npm run check               # syntax, ESLint and the Node test suite
+npm run test:browser        # Chromium UI checks + render checks
+node stress/motion-analysis.mjs
+```
+
+`npm run check` runs **92 Node tests** (about 56 s): context 2, export 7, git 11, highlight 4, home 2, incremental 7, new-deck-guidance 3, service 16, slide-jump 13, slides 17, terminal 3, watch 4, worksheet 3. `npm run test:browser` runs **68 Chromium checks** (0 unexpected console errors) plus the render suite. The tests use synthetic fixtures and temporary folders; no real GitHub account, remote or personal decks are touched. The committed `client.js` is built from `src/client.jsx` with esbuild; React is supplied by DSH's browser loader.
+
+## Troubleshooting quick answers
+
+- **No folders in the chooser?** Add your deck folder in DSH **Workspaces** and click **Refresh folders**. Only DSH-registered folders are offered.
+- **No decks in my home?** Decks need leading YAML `marp: true`; hidden/tool folders are skipped. Click **Refresh decks**, switch home, or add the example tour.
+- **Wrong folder?** Click the header folder button (**Switch home folder**) and choose another. Unsaved edits are saved first; a conflict refuses the switch.
+- **Export failed?** Check `npm ci` (Marp CLI), install Chrome/Edge or set `MARP_PREVIEW_BROWSER_PATH`, close a locked old export, and restart DSH after changing environment variables.
+- **Git disabled?** Install Git/Git Credential Manager; the chosen home must be a Git repository with a remote and upstream; untracked files need confirmation; Pull needs a clean tree.
+- **PDF pane blank or missing?** It only previews a **new** `.pdf` created during New deck, needs built-in browser PDF viewing, and refreshes on `mtimeMs`/`size`. See the full table in [QUICKSTART.md](QUICKSTART.md).
+
+## Documentation map
+
+| Document | What it is for |
+|---|---|
+| [QUICKSTART.md](QUICKSTART.md) | Step-by-step installation, first home selection, feature walkthrough, updating, troubleshooting and uninstall. |
+| [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) | Owner-only manual gate for privacy review, fresh-clone smoke and repository visibility. |
+| [stress/CHECKLIST.md](stress/CHECKLIST.md) | v3.0.0 validation record: automated counts, key browser evidence, privacy cleanup and honest verification gaps. |
+| [docs/DETAIL.md](docs/DETAIL.md) · [docs/DETAIL.zh.md](docs/DETAIL.zh.md) · [docs/preview.png](docs/preview.png) | Plugin Manager detail metadata and preview image (owner-prepared; rendered Plugin Manager view not live-verified). |
+| [examples/plugin-tour.md](examples/plugin-tour.md) | The optional nine-slide guided tour copied into your home only on click. |
+| [LICENSE](LICENSE) | MIT licence. |
+
+## Validation and release notes
+
+The v3.0.0 automated release record: **92/92 Node tests** (`npm run check`, about 56 s), **68/68 Chromium checks** (`node stress/browser-validation.mjs`, 0 unexpected console errors), and the render and motion suites last recorded at **5/5** and **5/5** each (unchanged; the release owner re-runs them for the final record in [stress/CHECKLIST.md](stress/CHECKLIST.md)). They use synthetic fixtures and a privacy-safe temporary folder; the browser harness runs the production client bundle against the real HTTP handler but has no official DSH Conversation slot, so its chat area shows a synthetic fallback.
+
+**Known verification gaps:** the installed-DSH native home chooser, switch dialog and guided tour were **not** live-verified in this release; the v3.0.0 UI evidence is automated Chromium. The rendered Plugin Manager detail preview (`docs/preview.png`, `docs/DETAIL*.md`) is also not live-verified. A fresh-clone install and many-deck smoke test are release-owner checks; do not treat the automated suites as a substitute. See [stress/CHECKLIST.md](stress/CHECKLIST.md) for the full evidence and limitations.
+
+**Release history (short).** **v3.0** — blank first-run home chooser, chosen-home scoping, switch-home dialog, optional guided example tour and privacy-clean docs/screenshots. **v2.9** — guidance-first New deck prompt, automatic opening of new Marp decks, and the worksheet PDF preview beside the coding chat. **v2.8** — incremental preview, editable slide jump, smoother carousel motion, same-name/PDF/auto-open export and Git sync for the chosen deck repository. Earlier releases added HTML/PowerPoint export, GitHub sign-in, native DSH chat/New deck, the carousel, editor, Terminal and explorer.
+
+**Packaging.** `README.md`, `QUICKSTART.md`, `docs/` and `examples/` are listed in the npm package `files` manifest alongside the runtime; the Plugin Manager detail metadata lives in `docs/` and `locale/*.json`. The package is private and is not published to npm. See [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) for the manual publication gate.

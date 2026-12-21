@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Marp 实时预览",
+    "description": "在 DSH 侧边栏中添加带原生编码代理聊天的 Marp 面板。在新的配置文件中它会以空白状态启动：选择“Marp 预览”，从 DSH 已注册的文件夹中选择一个演示文稿主目录，再通过“文件”或演示文稿选择器打开演示文稿，在实时幻灯片轮播旁编辑 Markdown；预览跟随光标，并停留在你正在编辑的幻灯片。不会自动打开任何演示文稿；可以在顶栏切换主目录，每次切换都会在该文件夹中重新开始。可一键向所选主目录添加可选的引导示例导览（会创建 plugin-tour/plugin-tour.md）。在“幻灯片”编号框中输入数字即可跳转。默认导出 HTML，也可选择 PowerPoint 或 PDF；导出会替换演示文稿旁的同名文件，并用 Chrome、PowerPoint 或默认 PDF 查看器打开。新建演示文稿会为编码代理预填优先阅读指导的提示：先阅读 AGENTS.md，再尽快创建可自动打开的 Marp 演示文稿；制作工作表时，新 PDF 会在编码聊天旁显示预览，不显示源代码。GitHub 同步提交、推送和拉取的是所选主目录的仓库，而不是插件源码仓库。可选功能需要 Node.js；GitHub 需要 Git 和 Git Credential Manager；PowerPoint/PDF 导出需要 Chromium 浏览器。聊天使用你配置的 DSH 模型与工作区权限。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

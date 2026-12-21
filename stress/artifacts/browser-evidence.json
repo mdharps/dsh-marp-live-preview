@@ -1,0 +1,342 @@
+[
+  {
+    "name": "S00a a fresh profile opens blank: no home or deck is assumed, only the folder chooser is shown, and no deck/files scan is requested",
+    "pass": true,
+    "details": "{\"rootState\":\"blank\",\"heading\":\"Choose your deck home\",\"subtitle\":\"Marp live preview works inside one folder of Marp Markdown decks. Pick a folder you have added to DSH. It becomes this panel’s home folder; nothing is copied or created.\",\"options\":[{\"id\":\"synthetic\",\"title\":\"My Teaching Decks\",\"path\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\",\"action\":\"Use this folder\"},{\"id\":\"other-project\",\"title\":\"Other project\",\"path\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\other-project\",\"action\":\"Use this folder\"}],\"topbarButtons\":[],\"editor\":false,\"preview\":false,\"deckTabs\":0,\"homeKey\":null,\"draftsKey\":null,\"store\":{\"version\":1,\"lastDeckPath\":null,\"mode\":\"split\",\"recent\":[],\"decks\":{}},\"startupApi\":[\"/api/marp-preview/home\"],\"startupRequests\":[\"/api/marp-preview/home\"]}"
+  },
+  {
+    "name": "S00b choosing one home folder lists only its decks and stays blank: no deck auto-opens and nothing from another workspace or older state is carried over",
+    "pass": true,
+    "details": "{\"homeId\":\"synthetic\",\"homeKey\":\"synthetic\",\"heading\":\"Your home folder is ready\",\"description\":\"Choose a Marp deck from this folder below. Nothing opens automatically.\",\"homeButton\":\"My Teaching Decks\",\"editor\":false,\"deckTabs\":0,\"treeFiles\":[\"01-first-steps.md\",\"02-parallel-crlf.md\",\"03-tricky-boundaries.md\",\"04-long-deck.md\",\"05-raw-html.md\"],\"lastDeckPath\":null,\"recent\":[],\"deckStateKeys\":[],\"overlay\":false}"
+  },
+  {
+    "name": "S01 authentic Chromium renders CSS-rich deck",
+    "pass": true,
+    "details": "Slide\nof 8\nSlide 1 of 8 · 19918 source chars · Source:1100x335, Preview:1100x468, Deck agent chat:339x803"
+  },
+  {
+    "name": "S22 default workspace is a large single-slide preview above the editor with chat in a right column",
+    "pass": true,
+    "details": "{\"preview\":{\"left\":0,\"right\":1100,\"top\":97,\"bottom\":565.40625,\"width\":1100,\"height\":468.40625},\"editor\":{\"left\":0,\"right\":1100,\"top\":565.40625,\"bottom\":899.984375,\"width\":1100,\"height\":334.578125},\"chat\":{\"left\":1101,\"right\":1440,\"top\":97,\"bottom\":899.984375,\"width\":339,\"height\":802.984375},\"activeSlide\":{\"x\":199,\"y\":154.0625,\"width\":702,\"height\":394.875}}"
+  },
+  {
+    "name": "S22 carousel centres the large active slide and reveals the next slide in the spare side space",
+    "pass": true,
+    "details": "{\"shellCount\":8,\"activeShells\":1,\"onScreenShells\":2,\"neighborWidths\":[393],\"activeIndex\":0,\"scrollLeft\":0,\"mostVisibleIndex\":0,\"activeWidth\":702,\"activeHeight\":395,\"centerDelta\":0,\"rootOverflowX\":\"auto\",\"rootScrollWidth\":3978,\"rootClientWidth\":1100,\"bodyOverflowY\":\"hidden\",\"documentScrollHeight\":427,\"documentClientHeight\":427,\"rootDisplay\":\"flex\"}"
+  },
+  {
+    "name": "S22b an interior slide shows mini previews of both the previous and next slides beside the unchanged 700px active slide",
+    "pass": true,
+    "details": "{\"shellCount\":8,\"activeShells\":1,\"onScreenShells\":3,\"neighborWidths\":[393,393],\"activeIndex\":1,\"scrollLeft\":411,\"mostVisibleIndex\":1,\"activeWidth\":702,\"activeHeight\":395,\"centerDelta\":0.11,\"rootOverflowX\":\"auto\",\"rootScrollWidth\":3978,\"rootClientWidth\":1100,\"bodyOverflowY\":\"hidden\",\"documentScrollHeight\":427,\"documentClientHeight\":427,\"rootDisplay\":\"flex\"}"
+  },
+  {
+    "name": "S30 a vertical two-finger/wheel gesture over the preview moves one slide right, recentres it and updates the code underneath to that same slide",
+    "pass": true,
+    "details": "{\"before\":1,\"after\":2,\"centerDelta\":0.22,\"code\":{\"ok\":true,\"expectedLine\":602,\"editorState\":{\"line\":602,\"scrollTop\":12020,\"lineHeight\":20}},\"focusBeforeWheel\":\"Next slide\",\"focusAfterWheel\":\"Next slide\"}"
+  },
+  {
+    "name": "S30b stopping off-centre recentres the same slide and leaves the code aligned",
+    "pass": true,
+    "details": "{\"active\":2,\"centerDelta\":0.22,\"scrollLeft\":822}"
+  },
+  {
+    "name": "S30c fast scrolling crosses several slides; after it settles the most-visible slide centres and the code follows it",
+    "pass": true,
+    "details": "{\"start\":2,\"settled\":6,\"mostVisible\":6,\"centerDelta\":0.34,\"code\":{\"ok\":true,\"expectedLine\":643,\"editorState\":{\"line\":643,\"scrollTop\":12840,\"lineHeight\":20}}}"
+  },
+  {
+    "name": "S30d clicking a neighbouring mini slide selects it and aligns the source",
+    "pass": true,
+    "details": "{\"previous\":6,\"clicked\":5,\"centerDelta\":0.45}"
+  },
+  {
+    "name": "S30e a horizontal two-finger deltaX gesture also scrolls to the left neighbour and keeps the code aligned",
+    "pass": true,
+    "details": "{\"from\":5,\"settled\":4,\"centerDelta\":0.44}"
+  },
+  {
+    "name": "S23 file explorer is collapsed out of view by default",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S23b explorer is scoped to the My Teaching Decks folder and shows its non-deck files recursively; other workspaces are absent",
+    "pass": true,
+    "details": "{\"rootLabel\":\"My Teaching Decks\",\"workspace\":\"My Teaching Decks\",\"entries\":23,\"readmeRows\":1,\"nestedNonDeckFiles\":1,\"truncated\":false}"
+  },
+  {
+    "name": "S23 slide-out file tree opens, collapses folders without losing the deck, and closes again",
+    "pass": true,
+    "details": "probe-series branch"
+  },
+  {
+    "name": "S31 Terminal button opens a separate terminal in the validated deck folder",
+    "pass": true,
+    "details": "{\"label\":\"Open a terminal in this deck’s folder\",\"directory\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\"}"
+  },
+  {
+    "name": "S31b a terminal launch failure is shown to the user",
+    "pass": true,
+    "details": "{\"expectedNetworkError\":1}"
+  },
+  {
+    "name": "S24 native editor and colour overlay share exact source with VS Code Light+ colours",
+    "pass": true,
+    "details": "{\"background\":\"rgb(255, 255, 255)\",\"textMatches\":true,\"tokens\":951,\"heading\":\"rgb(0, 0, 255)\",\"comment\":\"rgb(0, 128, 0)\",\"cssProperty\":\"rgb(4, 81, 165)\",\"inputColor\":\"rgba(0, 0, 0, 0)\",\"theme\":\"light\"}"
+  },
+  {
+    "name": "S27 opening preview keeps its cream theme and layout for two seconds instead of reverting to an unstyled white frame",
+    "pass": true,
+    "details": "{\"background\":\"rgb(246, 241, 232)\",\"color\":\"rgb(32, 33, 36)\",\"font\":\"29.34px\",\"padding\":\"78.5px\",\"shells\":8,\"sections\":8}"
+  },
+  {
+    "name": "S28 live slide edit preserves the painted preview continuously without exposing a blank slide",
+    "pass": true,
+    "details": "{\"samples\":113,\"blankFrames\":0,\"pendingSeen\":0,\"maxFrames\":1,\"editLatencyMs\":1057}"
+  },
+  {
+    "name": "S28b the complete edited slide appears promptly after typing stops (including debounce, Marp render, staged iframe load and swap)",
+    "pass": true,
+    "details": "{\"postTypingRenderMs\":302,\"simulatedTypingMs\":755,\"totalMs\":1057}"
+  },
+  {
+    "name": "S28c a one-slide manual text edit returns a true incremental patch for only that slide and updates the existing iframe DOM node without reloading it",
+    "pass": true,
+    "details": "{\"patch\":{\"incremental\":true,\"baseRenderId\":\"pr_07c3442bab528903417ccd49\",\"renderId\":\"pr_1d5be9dd7c41b74c27851d52\",\"slideCount\":8,\"changedIndexes\":[0],\"changedBytes\":[5758],\"cssChanged\":false,\"hasHtml\":false},\"patchResponseError\":\"\",\"sameLiveFrame\":true,\"seamless\":{\"samples\":113,\"blankFrames\":[],\"pendingSeen\":0,\"maxFrames\":1},\"postTypingRenderMs\":302}"
+  },
+  {
+    "name": "S29b long source lines scroll horizontally without shrinking or wrapping the code, and the colour layer follows the textarea",
+    "pass": true,
+    "details": "{\"before\":{\"clientWidth\":634,\"scrollWidth\":1056,\"scrollLeft\":0,\"highlightScrollLeft\":0,\"highlightScrollWidth\":1072,\"highlightClientWidth\":634,\"fontSize\":\"13px\",\"highlightFontSize\":\"13px\",\"lineHeight\":\"20px\",\"wrap\":\"off\",\"whiteSpace\":\"pre\",\"highlightWhiteSpace\":\"pre\",\"overflowX\":\"auto\"},\"afterWheel\":{\"clientWidth\":634,\"scrollWidth\":1056,\"scrollLeft\":420,\"highlightScrollLeft\":420,\"highlightScrollWidth\":1072,\"highlightClientWidth\":634,\"fontSize\":\"13px\",\"highlightFontSize\":\"13px\",\"lineHeight\":\"20px\",\"wrap\":\"off\",\"whiteSpace\":\"pre\",\"highlightWhiteSpace\":\"pre\",\"overflowX\":\"auto\"},\"atEnd\":{\"clientWidth\":634,\"scrollWidth\":1056,\"scrollLeft\":422,\"highlightScrollLeft\":422,\"highlightScrollWidth\":1072,\"highlightClientWidth\":634,\"fontSize\":\"13px\",\"highlightFontSize\":\"13px\",\"lineHeight\":\"20px\",\"wrap\":\"off\",\"whiteSpace\":\"pre\",\"highlightWhiteSpace\":\"pre\",\"overflowX\":\"auto\"}}"
+  },
+  {
+    "name": "S29 compact desktop widths keep preview over code with the chat column on the right",
+    "pass": true,
+    "details": "[{\"width\":1000,\"preview\":\"756x410\",\"chat\":243,\"slide\":\"599x337\"},{\"width\":900,\"preview\":\"680x390\",\"chat\":219,\"slide\":\"563x317\"}]"
+  },
+  {
+    "name": "S29 narrow widths stack preview, code and chat vertically",
+    "pass": true,
+    "details": "{\"previewTop\":131,\"editorTop\":491,\"chatTop\":852}"
+  },
+  {
+    "name": "S25 chat is ready for the open deck in the third pane",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S25 prompt starts its dedicated agent and hides model-only reminders from the human transcript",
+    "pass": true,
+    "details": "{\"sessions\":1}"
+  },
+  {
+    "name": "S25 two deck agents run concurrently in separate sessions and each prompt names its own deck",
+    "pass": true,
+    "details": "[{\"title\":\"Marp · 01-first-steps\",\"running\":true},{\"title\":\"Marp · 02-parallel-crlf\",\"running\":true}]"
+  },
+  {
+    "name": "S25 each busy deck is visibly marked in the Open decks tray",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S25 switching decks shows the other running transcript without starting a new agent for it",
+    "pass": true,
+    "details": "first agent kept running while second was prompted"
+  },
+  {
+    "name": "S25 live assistant chunks settle into a finished conversation",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S25 both transcripts persist when switching back and forth",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S02 relative SVG assets load in preview iframe",
+    "pass": true,
+    "details": "http://127.0.0.1:53474/api/marp-preview/assets/synthetic/lessons/probe-strand/probe-series/01-first-steps/assets/labelled%20diagram.svg"
+  },
+  {
+    "name": "S01 KaTeX formulas and deck CSS survive render",
+    "pass": true,
+    "details": "{\"sections\":8,\"baseText\":\"rgb(32, 33, 36)\",\"svgBackground\":\"rgba(0, 0, 0, 0)\"}"
+  },
+  {
+    "name": "S03 CRLF round-trip in real editor",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S21 open-deck tray tracks two decks with distinct names",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S21 A edits while B is open do not leak into B; switching restores A and its newer revision",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S07 switching back retains last-edited position in the open deck",
+    "pass": true,
+    "details": "last edited slide=Slide\nof 8\nSlide 7 of 8"
+  },
+  {
+    "name": "S05 source cursor follows to its slide, and clicking slide 4 jumps to its source",
+    "pass": true,
+    "details": "Slide\nof 8\nSlide 1 of 8 → Slide\nof 8\nSlide 8 of 8 → slide 4 source line 612 (expected 612)"
+  },
+  {
+    "name": "S05b the first source line of the selected slide is pinned to the top of the code viewport",
+    "pass": true,
+    "details": "scrollTop=12220, expected=12220"
+  },
+  {
+    "name": "S05c manually typing into the Markdown source commits the edit on that same slide (active preview index N, not N+1) while the counter stays on N",
+    "pass": true,
+    "details": "{\"counter\":\"Slideof 8Slide 4 of 8\",\"activeIndex\":\"3\",\"previewHasMarker\":true,\"anySlideHasMarker\":true,\"editorHasMarker\":true}"
+  },
+  {
+    "name": "S06 clicking inside the Markdown source selects the matching slide in the live preview",
+    "pass": true,
+    "details": "source line 645 → Slide\nof 8\nSlide 7 of 8"
+  },
+  {
+    "name": "S06b the editable slide-number box selects its value on focus and Enter/blur jumps preview and source to that slide; invalid input and Escape revert safely",
+    "pass": true,
+    "details": "{\"focus\":{\"start\":0,\"end\":1,\"value\":\"7\"},\"jumpToTwo\":{\"counter\":\"Slideof 8Slide 2 of 8\",\"activeIndex\":\"1\",\"input\":\"2\",\"editorLine\":597},\"slide2Start\":597,\"slide3Start\":602,\"jumpAfterInvalid\":{\"counter\":\"Slideof 8Slide 2 of 8\",\"activeIndex\":\"1\",\"input\":\"2\",\"editorLine\":597},\"jumpAfterEscape\":{\"counter\":\"Slideof 8Slide 2 of 8\",\"activeIndex\":\"1\",\"input\":\"2\",\"editorLine\":597},\"jumpOnBlur\":{\"counter\":\"Slideof 8Slide 8 of 8\",\"activeIndex\":\"7\",\"input\":\"8\",\"editorLine\":654}}"
+  },
+  {
+    "name": "S04 long deck opens through list",
+    "pass": true,
+    "details": "40-slide render was also driven in DSH CUA"
+  },
+  {
+    "name": "S15 clean external disk edit auto-refreshes and jumps to changed slide",
+    "pass": true,
+    "details": "516 ms"
+  },
+  {
+    "name": "S15b disk update gives visible feedback in source layout",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S13 changing disk while typing produces conflict without overwriting disk",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S13b Reload requires confirmation; Cancel keeps local editor text",
+    "pass": true,
+    "details": "tail=\"e |\\n|:--|:--|:--|\\n\\n LOCAL-ONLY-2\""
+  },
+  {
+    "name": "S13c Copy my edits copies complete local buffer",
+    "pass": true,
+    "details": "copied=20622 editor=19956 tail=\"\\r\\n|:--|:--|:--|\\r\\n\\r\\n LOCAL-ONLY-2\""
+  },
+  {
+    "name": "S13d confirmed discard successfully adopts disk revision",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S14b switching decks keeps a read-only recoverable local buffer and marks it in the tray",
+    "pass": true,
+    "details": "draft=true diskExcluded=true"
+  },
+  {
+    "name": "S14c explicit reload clears per-deck conflict badge and allows editing",
+    "pass": true,
+    "details": "tabs=[\"01-first-steps.md7/8\",\"02-parallel-crlf.md7/7\"]"
+  },
+  {
+    "name": "S01b editor accepts edits after reload",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S17b DSH dark theme variables reflow the panel",
+    "pass": true,
+    "details": "{\"bg\":\"rgb(23, 26, 32)\",\"fg\":\"rgb(240, 243, 248)\"}"
+  },
+  {
+    "name": "S26 code palette adapts to DSH dark mode without changing the deck theme",
+    "pass": true,
+    "details": "{\"theme\":\"dark\",\"background\":\"rgb(30, 30, 30)\",\"heading\":\"rgb(86, 156, 214)\",\"comment\":\"rgb(106, 153, 85)\",\"inputColor\":\"rgba(0, 0, 0, 0)\"}"
+  },
+  {
+    "name": "S26 palette can be overridden independently of the DSH host theme",
+    "pass": true,
+    "details": ""
+  },
+  {
+    "name": "S20 authentic UI screenshots differ between light/dark host palettes",
+    "pass": true,
+    "details": "light mean red 245.2, dark 106.9"
+  },
+  {
+    "name": "S32 New deck opens an agent-only window, binds a fresh chat to My Teaching Decks, leaves the deck untouched and creates no file or prompt",
+    "pass": true,
+    "details": "{\"overlayFillsRoot\":true,\"backdropInert\":true,\"freshSession\":{\"workspaceId\":\"synthetic\",\"prompts\":0,\"running\":false,\"blank\":true},\"filesUnchanged\":true,\"requests\":[\"/api/marp-preview/decks\",\"/api/marp-preview/files\"]}"
+  },
+  {
+    "name": "S32a New deck seeds the first prompt with the mandatory AGENTS.md guidance instruction, early creation and PDF worksheet permission, while leaving it unsent and editable",
+    "pass": true,
+    "details": "{\"sessionId\":\"fd4535f8-7d88-42d4-b9f3-7ff9581cd79c\",\"clearPreviousDraft\":true,\"prompt\":\"Read AGENTS.md and all the guidance files it points to before doing anything else, and be careful to follow all of that guidance. Then create what I ask for as soon as possible. If it is a slide deck, choose a sensible title and location and make the .md file and complete deck from the project starter without waiting for further confirmation. If it is a worksheet, you may make the worksheet PDF directly (PDFs are allowed); do not paste source code in the chat, and it will appear as a PDF preview beside this coding window. What I have in mind:\",\"sentPrompts\":0}"
+  },
+  {
+    "name": "S32b Back closes New deck cleanly; reopening creates another fresh workspace chat without a stale session reference or touching the active deck",
+    "pass": true,
+    "details": "{\"closedState\":{\"header\":false,\"content\":false},\"before\":2,\"reopened\":4,\"freshSession\":\"fd4535f8-7d88-42d4-b9f3-7ff9581cd79c\",\"reopenedSession\":\"0db25ad7-fe3c-4ddb-ba35-75c0a0870693\",\"seededAgain\":true,\"activeTab\":\"01-first-steps.md\\n7/8\"}"
+  },
+  {
+    "name": "S32c a newly created .md deck auto-opens in Split as soon as polling detects it, while the same coding-agent turn is still running, and its chat session is adopted",
+    "pass": true,
+    "details": "{\"runningBeforeFileCreated\":true,\"activeTab\":\"99-auto-open.md\\n1/2\\n✦\",\"editorHasDeck\":true,\"sessionRunningAfterOpen\":true,\"prompts\":1,\"chatAdopted\":true,\"overlay\":false}"
+  },
+  {
+    "name": "S32d a new worksheet PDF switches the New deck window to exactly one PDF preview plus the coding-chat window, hides source/code panes, and refreshes the scoped PDF bytes when the agent rewrites it",
+    "pass": true,
+    "details": "{\"before\":{\"overlay\":true,\"bodyClass\":\"mp-agent-window-body is-worksheet\",\"children\":[\"mp-worksheet-pdf-pane\",\"mp-agent-window-chat\"],\"pane\":true,\"title\":\"Worksheet PDF preview\",\"filename\":\"98-worksheet-probe.pdf\",\"hint\":\"PDF only · no source code. The preview refreshes automatically as the agent updates the worksheet.\",\"badge\":\"PDF\",\"src\":\"/api/marp-preview/pdf?path=C%3A%5CProgramData%5CMarpPreviewTestTemp%5Cdsh-marp-browser-l04ifu%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series%5C98-worksheet-probe%5C98-worksheet-probe.pdf&v=1797855133680-689#view=FitH\",\"chatRegion\":true,\"chatText\":\"The standard DSH conversation is not available in this client.\",\"codeNodes\":0,\"mainInert\":true,\"running\":true},\"after\":{\"overlay\":true,\"bodyClass\":\"mp-agent-window-body is-worksheet\",\"children\":[\"mp-worksheet-pdf-pane\",\"mp-agent-window-chat\"],\"pane\":true,\"title\":\"Worksheet PDF preview\",\"filename\":\"98-worksheet-probe.pdf\",\"hint\":\"PDF only · no source code. The preview refreshes automatically as the agent updates the worksheet.\",\"badge\":\"PDF\",\"src\":\"/api/marp-preview/pdf?path=C%3A%5CProgramData%5CMarpPreviewTestTemp%5Cdsh-marp-browser-l04ifu%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series%5C98\",\"chatRegion\":true,\"chatText\":\"The standard DSH conversation is not available in this client.\",\"codeNodes\":0,\"mainInert\":true,\"running\":true},\"firstSrc\":\"/api/marp-preview/pdf?path=C%3A%5CProgramData%5CMarpPreviewTestTemp%5Cdsh-marp-browser-l04ifu%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series%5C98\",\"secondSrc\":\"/api/marp-preview/pdf?path=C%3A%5CProgramData%5CMarpPreviewTestTemp%5Cdsh-marp-browser-l04ifu%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series%5C98\",\"contentTypeOne\":\"application/pdf\",\"contentTypeTwo\":\"application/pdf\",\"bytesOne\":689,\"bytesTwo\":707,\"matchesV1\":true,\"matchesV2\":true}"
+  },
+  {
+    "name": "S33 GitHub sync targets the deck workspace repo (My Teaching Decks on master), not the plugin repo; signs in, confirms new lesson files, commits/pushes, pushes clean commits and pulls",
+    "pass": true,
+    "details": "{\"signedOutState\":{\"account\":\"Not signed in to GitHubUse Git Credential Manager to sign in through your browser. Your token stays in the operating system’s credential vault; this page only receives your account name and repository status.Sign in to GitHub\",\"repoSection\":\"Lesson workspace repository\",\"repoText\":\"Lesson workspace repositoryThe active deck’s workspace is managed here — its lessons, not the plugin source folder. Changes are limited to this registered repository.Uncommitted changes: 1Workspace repository: C:/Users/Example/My Teaching DecksBranch masterTracking origin/masterRemotes: originocto-example/my-teaching-decksOpen on GitHub ↗??Newlessons/new-unit/new-lesson.mdInclude 1 new file(s) that are not tracked yetNew files are not committed unless you confirm this. Generated exports ignored by .gitignore are never staged.Sign in to GitHub to commit, push or pull the lesson repository.Commit message (optional)Commit & push saves every non-ignored change in this workspace, then pushes to the tracked branch. Pull is fast-forward only and refuses uncommitted changes.Pull is unavailable while there are uncommitted changes, including new untracked files. Commit or set them aside first.Commit & pushPull\",\"pushDisabled\":true,\"pullDisabled\":true,\"headerInert\":true,\"trayInert\":true,\"closeFocused\":true},\"beforeConfirm\":{\"pushDisabled\":true,\"pullDisabled\":true,\"pullTitle\":\"Pull is unavailable while there are uncommitted changes, including new untracked files. Commit or set them aside first.\",\"checkboxChecked\":false,\"checkboxLabel\":\"Include 1 new file(s) that are not tracked yet\",\"changes\":\"??\\nNew\\nlessons/new-unit/new-lesson.md\",\"remoteHref\":\"https://github.com/octo-example/my-teaching-decks\",\"branchText\":\"Lesson workspace repository\\n\\nThe active deck’s workspace is managed here — its lessons, not the plugin source folder. Changes are limited to this registered repository.\\n\\nUncommitted changes: 1\\nWorkspace repository: C:/Users/Example/My Teaching Decks\\nBranch master\\nTracking origin/master\\nRemotes: origin\\nocto-example/my-teaching-decks\\nOpen on GitHub ↗\\n??\\nNew\\nlessons/new-unit/new-lesson.md\\nInclude 1 new file(s) that are not tracked yet\\n\\nNew files are not committed unless you confirm this. Generated exports ignored by .gitignore are never staged.\\n\\nCommit message (optional)\\n\\nCommit & push saves every non-ignored change in this workspace, then pushes to the tracked branch. Pull is fast-forward only and refuses uncommitted changes.\\n\\nPull is unavailable while there are uncommitted changes, including new untracked files. Commit or set them aside first.\\n\\nCommit & push\\nPull\",\"publishButtons\":0},\"pushNotice\":\"✓\\n\\nCommitted abc1234 and pushed to GitHub.\",\"afterCommit\":{\"state\":\"Lesson workspace repository\\n\\nThe active deck’s workspace is managed here — its lessons, not the plugin source folder. Changes are limited to this registered repository.\\n\\nWorking tree clean\\nWorkspace repository: C:/Users/Example/My Teaching Decks\\nBranch master\\nTracking origin/master\\nRemotes: origin\\n1 ahead\\nocto-example/my-teaching-decks\\nOpen on GitHub ↗\\nCommit message (optional)\\n\\nCommit & push saves every non-ignored change in this workspace, then pushes to the tracked branch. Pull is fast-forward only and refuses uncommitted changes.\\n\\nPush\\nPull\",\"pullDisabled\":false,\"cleanPushButton\":1},\"cleanPushNotice\":\"✓\\n\\nEverything was already committed; pushed to GitHub.\",\"pullNotice\":\"✓\\n\\nPulled the latest changes into the lesson workspace.\",\"calls\":[{\"action\":\"login\"},{\"action\":\"push\",\"payload\":{\"message\":\"\",\"workspaceId\":\"synthetic\",\"includeUntracked\":true}},{\"action\":\"push\",\"payload\":{\"message\":\"\",\"workspaceId\":\"synthetic\",\"includeUntracked\":false}},{\"action\":\"pull\",\"payload\":{\"workspaceId\":\"synthetic\"}}],\"statusWorkspaceIds\":[\"synthetic\"]}"
+  },
+  {
+    "name": "S34 Escape closes GitHub sync, removes inert state from the panel and returns focus to its tray entry without changing the active deck",
+    "pass": true,
+    "details": "{\"githubClosedState\":{\"headerInert\":false,\"contentInert\":false,\"trayInert\":false,\"focusReturned\":true},\"activeTab\":\"01-first-steps.md\\n7/8\"}"
+  },
+  {
+    "name": "S35 Export defaults HTML and opens Chrome; its menu offers HTML (Default), PowerPoint and PDF, sends current editor content, reports paths/sizes and auto-open app",
+    "pass": true,
+    "details": "{\"calls\":[{\"format\":\"html\",\"path\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975},{\"format\":\"pptx\",\"path\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975},{\"format\":\"pdf\",\"path\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975}],\"htmlBanner\":\"Exported 01-first-steps.html as HTML\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.html. · 229 KB · Opened in Chrome.\",\"pptxBanner\":\"Exported 01-first-steps.pptx as PowerPoint\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.pptx. · 121 KB · Opened in Microsoft PowerPoint.\",\"pdfBanner\":\"Exported 01-first-steps.pdf as PDF\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.pdf. · 338 KB · Opened in default PDF viewer.\",\"exportMenuOptions\":[\"HTML\\nHTML presentation\\nWeb page with the Marp player, saved beside the deck.\\nDEFAULT\",\"PPTX\\nPowerPoint presentation\\nPowerPoint (.pptx) slides, saved beside the deck.\",\"PDF\\nPDF document\\nFixed-layout PDF, saved beside the deck and opened in your default viewer.\"],\"exportFocusReturned\":true}"
+  },
+  {
+    "name": "S36 Export failures are shown inline with Retry; retrying the same format overwrites the previous HTML, reports replacement/auto-open and clears the error banner",
+    "pass": true,
+    "details": "{\"exportErrorText\":\"Export failed\\nSynthetic converter failure for the browser test\\nRetry\\nDismiss\",\"failedExportFormat\":\"html\",\"retriedExportFormat\":\"html\",\"retryBanner\":\"Exported 01-first-steps.html as HTML\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.html. Replaced the previous version. · 229 KB · Opened in Chrome.\",\"expectedExportConsoleErrors\":[\"Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://127.0.0.1:53474/api/marp-preview/export:0\"]}"
+  },
+  {
+    "name": "S37a the home-folder button opens a switching dialog: current home is marked, another folder can be chosen, and the deck behind is inert",
+    "pass": true,
+    "details": "{\"title\":\"Switch home folder\",\"subtitle\":\"Switch to another folder of decks. The open deck is saved first, then this panel starts fresh in the new home.\",\"options\":[{\"id\":\"synthetic\",\"title\":\"My Teaching Decks\",\"current\":true,\"useButton\":false,\"badge\":\"Using now\"},{\"id\":\"other-project\",\"title\":\"Other project\",\"current\":false,\"useButton\":true,\"badge\":\"\"}],\"headerInert\":true,\"contentInert\":true,\"overlay\":true}"
+  },
+  {
+    "name": "S37b switching home starts fresh in the newly chosen folder: only its deck is listed, the old deck/tabs/state are gone, and nothing auto-opens",
+    "pass": true,
+    "details": "{\"homeId\":\"other-project\",\"homeKey\":\"other-project\",\"homeButton\":\"Other project\",\"title\":\"Your home folder is ready\",\"treeFiles\":[\"outside-project.md\"],\"editor\":false,\"deckTabs\":0,\"overlay\":false,\"lastDeckPath\":null,\"recent\":[],\"deckStateKeys\":[]}"
+  },
+  {
+    "name": "S37c the optional example tour is created only on click in the chosen home, opens immediately, and coaches editing, navigation, export, Git, agent, home scope and cleanup",
+    "pass": true,
+    "details": "{\"homeId\":\"synthetic\",\"deckName\":\"plugin-tour.md\",\"counter\":\"Slideof 9Slide 1 of 9\",\"editorChars\":5489,\"tabs\":[\"plugin-tour.md1/9\"],\"storedPath\":\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\\\\plugin-tour\\\\plugin-tour.md\",\"recent\":[\"C:\\\\ProgramData\\\\MarpPreviewTestTemp\\\\dsh-marp-browser-l04ifu\\\\workspace\\\\plugin-tour\\\\plugin-tour.md\"],\"exampleButtonGone\":true,\"exampleDiskBytes\":5513}"
+  }
+]

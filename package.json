@@ -1,0 +1,83 @@
+{
+  "name": "@local/dsh-marp-live-preview",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Live Marp slide preview with native DSH coding chat, safe exports, deck-repository Git sync and PDF worksheet previews.",
+  "license": "MIT",
+  "keywords": [
+    "marp",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "markdown",
+    "slides",
+    "presentations",
+    "pdf"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdharps/dsh-marp-live-preview.git"
+  },
+  "homepage": "https://github.com/mdharps/dsh-marp-live-preview#readme",
+  "bugs": {
+    "url": "https://github.com/mdharps/dsh-marp-live-preview/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "shared",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "QUICKSTART.md",
+    "docs",
+    "examples",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test --test-timeout=300000 test/*.test.mjs",
+    "test:browser": "node stress/browser-validation.mjs && node stress/render-browser-check.mjs",
+    "lint": "eslint src lib shared index.js scripts test",
+    "check": "node --check index.js && node --check client.js && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@marp-team/marp-cli": "4.5.1",
+    "@marp-team/marp-core": "4.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "^9.39.5",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.34.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.3"
+  }
+}

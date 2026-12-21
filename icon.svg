@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="marpPreviewSlide" x1="5" y1="9" x2="30" y2="25" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#358996"/>
+      <stop offset="1" stop-color="#2E58A8"/>
+    </linearGradient>
+  </defs>
+  <rect x="8.25" y="3.25" width="23.5" height="16.5" rx="3.25" stroke="#6F87A1" stroke-opacity=".55" stroke-width="1.5"/>
+  <rect x="4" y="8" width="24" height="17" rx="3.5" fill="url(#marpPreviewSlide)"/>
+  <path d="M8.5 13h10" stroke="#EAF5F8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M8.5 17.5h6" stroke="#EAF5F8" stroke-opacity=".62" stroke-width="2" stroke-linecap="round"/>
+  <path d="M8.5 21.5h8.5" stroke="#EAF5F8" stroke-opacity=".62" stroke-width="2" stroke-linecap="round"/>
+  <rect x="21" y="11.8" width="2.8" height="9.4" rx="1.4" fill="#F3C66F"/>
+</svg>

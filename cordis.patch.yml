@@ -1,0 +1,3 @@
+- insert:
+    - id: marp-live-preview
+      name: '@local/dsh-marp-live-preview'

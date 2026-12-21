@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="160" viewBox="0 0 360 160" role="img" aria-labelledby="title desc">
+  <title id="title">Synthetic rectangle labelled five centimetres</title>
+  <desc id="desc">A pale amber rectangle with a width label of 5 cm.</desc>
+  <rect x="36" y="22" width="288" height="72" rx="8" fill="#F4E5CA" stroke="#202124" stroke-width="3.6"/>
+  <text x="180" y="146" text-anchor="middle" font-size="36">5 cm</text>
+</svg>

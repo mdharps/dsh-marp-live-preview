@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-12-21T12:13:54.772Z",
+  "results": [
+    {
+      "name": "single-560-from-1",
+      "fixture": "8",
+      "frames": 108,
+      "settledAfterLastWheelMs": 354,
+      "final": {
+        "active": 2,
+        "scrollLeft": 828,
+        "activeWidth": 707,
+        "centerDelta": -0.19
+      },
+      "promotionAtMs": 101,
+      "activeChanges": [
+        {
+          "at": 101,
+          "index": 1,
+          "active": false,
+          "width": 707
+        },
+        {
+          "at": 101,
+          "index": 2,
+          "active": true,
+          "width": 396
+        }
+      ],
+      "targetCenterAtFirstActiveFramePx": 9.36,
+      "maxAbsTargetCenterAfterPromotionPx": 13.8,
+      "distinctIntermediateWidths": 11,
+      "maxWidthStepPerFramePx": 56.4,
+      "maxScrollStepPerFramePx": 25,
+      "rAFIntervalMs": {
+        "p50": 16.7,
+        "p95": 16.9,
+        "max": 17.1
+      },
+      "navigate": [
+        2
+      ],
+      "attempt": 1,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "name": "momentum-pan-from-2",
+      "fixture": "8",
+      "frames": 122,
+      "settledAfterLastWheelMs": 383,
+      "final": {
+        "active": 4,
+        "scrollLeft": 1656,
+        "activeWidth": 707,
+        "centerDelta": -0.37
+      },
+      "promotionAtMs": 111,
+      "activeChanges": [
+        {
+          "at": 111,
+          "index": 2,
+          "active": false,
+          "width": 707
+        },
+        {
+          "at": 111,
+          "index": 4,
+          "active": true,
+          "width": 396
+        }
+      ],
+      "targetCenterAtFirstActiveFramePx": -22.83,
+      "maxAbsTargetCenterAfterPromotionPx": 43.1,
+      "distinctIntermediateWidths": 11,
+      "maxWidthStepPerFramePx": 56.6,
+      "maxScrollStepPerFramePx": 27,
+      "rAFIntervalMs": {
+        "p50": 16.7,
+        "p95": 17.1,
+        "max": 18.3
+      },
+      "navigate": [
+        4
+      ],
+      "attempt": 1,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "name": "fast-3x560-from-2",
+      "fixture": "8",
+      "frames": 113,
+      "settledAfterLastWheelMs": 310,
+      "final": {
+        "active": 6,
+        "scrollLeft": 2484,
+        "activeWidth": 707,
+        "centerDelta": -0.56
+      },
+      "promotionAtMs": 88,
+      "activeChanges": [
+        {
+          "at": 88,
+          "index": 2,
+          "active": false,
+          "width": 707
+        },
+        {
+          "at": 88,
+          "index": 6,
+          "active": true,
+          "width": 396
+        }
+      ],
+      "targetCenterAtFirstActiveFramePx": 130.98,
+      "maxAbsTargetCenterAfterPromotionPx": 131,
+      "distinctIntermediateWidths": 11,
+      "maxWidthStepPerFramePx": 55.6,
+      "maxScrollStepPerFramePx": 4,
+      "rAFIntervalMs": {
+        "p50": 16.7,
+        "p95": 17.1,
+        "max": 17.3
+      },
+      "navigate": [
+        6
+      ],
+      "attempt": 1,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "name": "small-120-from-2",
+      "fixture": "8",
+      "frames": 106,
+      "settledAfterLastWheelMs": 365,
+      "final": {
+        "active": 2,
+        "scrollLeft": 828,
+        "activeWidth": 707,
+        "centerDelta": -0.19
+      },
+      "promotionAtMs": null,
+      "activeChanges": [],
+      "targetCenterAtFirstActiveFramePx": -120.19,
+      "maxAbsTargetCenterAfterPromotionPx": 120.2,
+      "distinctIntermediateWidths": 0,
+      "maxWidthStepPerFramePx": 0,
+      "maxScrollStepPerFramePx": 21,
+      "rAFIntervalMs": {
+        "p50": 16.7,
+        "p95": 16.9,
+        "max": 17.5
+      },
+      "navigate": [],
+      "attempt": 1,
+      "pass": true,
+      "failures": []
+    },
+    {
+      "name": "momentum-pan-40-from-5",
+      "fixture": "40",
+      "frames": 121,
+      "settledAfterLastWheelMs": 355,
+      "final": {
+        "active": 7,
+        "scrollLeft": 2897,
+        "activeWidth": 707,
+        "centerDelta": 0.34
+      },
+      "promotionAtMs": 105,
+      "activeChanges": [
+        {
+          "at": 105,
+          "index": 5,
+          "active": false,
+          "width": 707
+        },
+        {
+          "at": 105,
+          "index": 7,
+          "active": true,
+          "width": 396
+        }
+      ],
+      "targetCenterAtFirstActiveFramePx": 75.89,
+      "maxAbsTargetCenterAfterPromotionPx": 75.9,
+      "distinctIntermediateWidths": 11,
+      "maxWidthStepPerFramePx": 56.5,
+      "maxScrollStepPerFramePx": 14,
+      "rAFIntervalMs": {
+        "p50": 16.7,
+        "p95": 17.2,
+        "max": 17.8
+      },
+      "navigate": [
+        7
+      ],
+      "attempt": 1,
+      "pass": true,
+      "failures": []
+    }
+  ]
+}
