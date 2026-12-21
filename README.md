@@ -66,7 +66,7 @@ A fresh browser profile opens the chooser only: the DSH panel header and a cente
 
 ## Quick start at a glance
 
-1. Clone the private repository and run `npm ci` in the clone.
+1. Clone the public repository and run `npm ci` in the clone.
 2. Register your own folder of Marp decks as a DSH workspace.
 3. Install the plugin locally: **Plugins → Add plugin → local directory** → choose the cloned plugin folder.
 4. Open **Marp preview** in the DSH sidebar, choose **Use this folder** in **Choose your deck home**, then pick a deck (or add the optional guided tour).
@@ -85,7 +85,7 @@ The complete walkthrough — prerequisites, folder layout, installation, switchi
 
 ## Install and use
 
-The plugin is a local DSH plugin folder: clone it, `npm ci`, then **Plugins → Add plugin → local directory** and select the clone. Register your deck folder in DSH, open **Marp preview**, and choose that folder as your home. The plugin is private at the time of writing; installing it locally does not publish or change repository visibility. See [QUICKSTART.md](QUICKSTART.md) for the exact steps.
+The plugin is a local DSH plugin folder: clone it, `npm ci`, then **Plugins → Add plugin → local directory** and select the clone. Register your deck folder in DSH, open **Marp preview**, and choose that folder as your home. The repository is publicly available on GitHub; installing it locally does not publish anything or change repository visibility. See [QUICKSTART.md](QUICKSTART.md) for the exact steps.
 
 ```powershell
 git clone https://github.com/mdharps/dsh-marp-live-preview.git
@@ -105,7 +105,7 @@ npm ci
 - **Exports overwrite by design.** A same-named sibling `.html`, `.pptx` or `.pdf` is replaced with no numbered copy or automatic backup; close an open export first if replacement fails. Exporting does not save unsaved Markdown first. Copy or rename an old export you want to keep, and do not commit generated exports.
 - **Git is real Git, on your chosen home folder.** The dialog manages that folder's repository, not the plugin clone. Tokens stay in the OS credential vault through Git Credential Manager and are redacted from URLs and errors; untracked files require explicit confirmation; generated exports are excluded or refused; no commit, push or pull happens without your action.
 - **Agents create files only when you ask.** New deck is an ordinary coding agent with workspace tools. A new Marp `.md` opens automatically; a new worksheet `.pdf` is previewed read-only with source hidden. Review what the agent writes; DSH approvals still apply.
-- **Nothing is published automatically.** The repository and npm package are private (`"private": true`); the plugin does not publish itself. Owner-only release steps are in [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md).
+- **The npm package stays private.** The source repository is public, but the npm package remains `"private": true` and is not published to npm; the plugin does not publish itself. The publication record and remaining manual follow-ups are in [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md).
 
 ### What can write to my home folder?
 
@@ -145,7 +145,7 @@ node stress/motion-analysis.mjs
 | Document | What it is for |
 |---|---|
 | [QUICKSTART.md](QUICKSTART.md) | Step-by-step installation, first home selection, feature walkthrough, updating, troubleshooting and uninstall. |
-| [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) | Owner-only manual gate for privacy review, fresh-clone smoke and repository visibility. |
+| [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) | Publication record, privacy review, verified smoke results and remaining manual follow-ups. |
 | [stress/CHECKLIST.md](stress/CHECKLIST.md) | v3.0.0 validation record: automated counts, key browser evidence, privacy cleanup and honest verification gaps. |
 | [docs/DETAIL.md](docs/DETAIL.md) · [docs/DETAIL.zh.md](docs/DETAIL.zh.md) · [docs/preview.png](docs/preview.png) | Plugin Manager detail metadata and preview image (owner-prepared; rendered Plugin Manager view not live-verified). |
 | [examples/plugin-tour.md](examples/plugin-tour.md) | The optional nine-slide guided tour copied into your home only on click. |
@@ -155,10 +155,10 @@ node stress/motion-analysis.mjs
 
 The v3.0.0 release record: **92/92 Node tests** (`npm run check`, about 56 s), **68/68 Chromium checks** (`node stress/browser-validation.mjs`, 0 unexpected console errors), **5/5 render checks** and **5/5 motion scenarios** (settle 310–383 ms, final centre ≤0.56 px, rAF p95 16.9–17.2 ms). The suites use synthetic fixtures and a privacy-safe temporary folder; the browser harness runs the production client bundle against the real HTTP handler but has no official DSH Conversation slot, so its chat area shows a synthetic fallback.
 
-**Fresh-install smoke completed (21 December 2026).** The private repository was cloned over HTTPS into a new temporary directory as a clean clone at the clean release commit. `npm ci` installed 241 packages in 26 s and the clone independently passed `npm run check` **92/92** in 58.1 s. Through the actual installed Host entry, a fresh selection started with home `null`, offered **My Teaching Decks**, listed **0 decks / no files** before a home was chosen, then after choosing it listed all **60 generated nested Marp decks** in a separate temporary repository. Full render, a one-slide incremental update and a real HTML export succeeded without modifying the source deck. Evidence: [publication-smoke.json](stress/artifacts/publication-smoke.json).
+**Public release and clean-clone smoke (21 December 2026).** The privacy-clean repository was published publicly as `mdharps/dsh-marp-live-preview`. A fresh anonymous HTTPS clone of the public `main` branch passed `npm ci` and `npm run check` **92/92** without credentials; an earlier clean clone at the same runtime commit also passed in 58.1 s. Through the actual installed Host entry, a fresh selection started with home `null`, offered **My Teaching Decks**, listed **0 decks / no files** before a home was chosen, then after choosing it listed all **60 generated nested Marp decks** in a separate temporary repository. Full render, a one-slide incremental update and a real HTML export succeeded without modifying the source deck. Evidence: [publication-smoke.json](stress/artifacts/publication-smoke.json).
 
 **Known verification gaps:** the installed-DSH native home chooser, switch dialog, guided tour and native chat were **not** live-verified in this release; the v3.0.0 UI evidence is automated Chromium and the clean-clone smoke exercised the real Host entry outside the DSH GUI. Installing through the DSH Desktop Plugins UI on a fresh profile/another machine is still a recommended manual check. The rendered Plugin Manager detail preview (`docs/preview.png`, `docs/DETAIL*.md`) is also not live-verified. See [stress/CHECKLIST.md](stress/CHECKLIST.md) for the full evidence, Git-history residual note and limitations.
 
 **Release history (short).** **v3.0** — blank first-run home chooser, chosen-home scoping, switch-home dialog, optional guided example tour and privacy-clean docs/screenshots. **v2.9** — guidance-first New deck prompt, automatic opening of new Marp decks, and the worksheet PDF preview beside the coding chat. **v2.8** — incremental preview, editable slide jump, smoother carousel motion, same-name/PDF/auto-open export and Git sync for the chosen deck repository. Earlier releases added HTML/PowerPoint export, GitHub sign-in, native DSH chat/New deck, the carousel, editor, Terminal and explorer.
 
-**Packaging.** `README.md`, `QUICKSTART.md`, `docs/` and `examples/` are listed in the npm package `files` manifest alongside the runtime; the Plugin Manager detail metadata lives in `docs/` and `locale/*.json`. The package is private and is not published to npm. See [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) for the manual publication gate.
+**Packaging.** `README.md`, `QUICKSTART.md`, `docs/` and `examples/` are listed in the npm package `files` manifest alongside the runtime; the Plugin Manager detail metadata lives in `docs/` and `locale/*.json`. The GitHub repository is public; the npm package remains private and is not published to npm. See [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md) for the publication record and remaining manual follow-ups.

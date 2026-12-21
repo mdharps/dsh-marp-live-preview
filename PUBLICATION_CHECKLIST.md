@@ -1,95 +1,54 @@
-# Publication checklist — Marp live preview for DSH
+# Publication record — Marp live preview for DSH
 
-**Owner-only, manual gate.** Nothing in this file runs automatically. The repository is **private** at the time of writing (`mdharps/dsh-marp-live-preview`, branch `main`); the package is `"private": true` and is not published to npm. Do not change visibility or run `npm publish` until you have reviewed the gates below and are ready for the repository to become public.
+**Published public on 21 December 2026.** The source repository is **`https://github.com/mdharps/dsh-marp-live-preview`** (visibility `public`, default branch `main`, MIT). The npm package `@local/dsh-marp-live-preview` remains `"private": true` and was **not** published to npm. This file is the verification record and the remaining manual follow-ups; it no longer gates a future visibility change.
 
-Current release line: **v3.0.0** (`client.js` 358,124 bytes). This is the privacy-cleaned, blank-first-run release; the checklist covers its publication.
+Current release: **v3.0.0** — privacy-cleaned, blank-first-run home-folder workflow with an optional guided tour. Runtime/bundle commit: `c0e1151` (`client.js` 358,124 bytes LF blob); evidence/docs commits: `693b3d1` and the final publication-record commit on `main` (docs/evidence only).
 
-## Current state (checked where completed)
+## Final status
 
-- [x] Repository is still **private**, owner `mdharps`, default branch `main`; no visibility change has been made. npm package `@local/dsh-marp-live-preview` stays `"private": true`; **never run `npm publish`** for it.
-- [x] Owner metadata prepared while private: GitHub description/homepage/topics; package `license: MIT`, keywords, `engines.node >=20`, `engines.dsh ^0.3.0-rc.3`, and `files` including `README.md`, `QUICKSTART.md`, `docs`, `examples`; `locale/*.json` meta and `docs/DETAIL.md`, `docs/DETAIL.zh.md`, `docs/preview.png` updated. The docs pass did not make API/package edits.
-- [x] **Privacy cleanup of the current tree.** Obsolete live screenshots were removed from `stress/artifacts`; current screenshots are synthetic, privacy-safe captures from the browser harness (generic temporary folder paths). README, QUICKSTART, this checklist and `stress/CHECKLIST.md` were rewritten without the old internal project name, real lesson/deck names, student/person names or developer home paths. The only personal/owner identifier in the current docs is the legitimate repository owner in the GitHub URLs (`mdharps/dsh-marp-live-preview`). Screenshots/current tracked files were regenerated or rewritten by the release owner.
-- [x] **History sanitisation by the release owner.** The old Git history was replaced with a clean orphan release commit and force-pushed while the repository is still private. Old commits may persist in caches, forks or GitHub garbage-collection storage; they are not publicly reachable while the repository remains private. Verify `git log`/remote `main` points at the clean release commit and no old branches/tags remain.
-- [ ] **Owner final review.** Do a final manual pass over the release commit, screenshots, `docs/preview.png`, `docs/DETAIL*.md`, `examples/plugin-tour.md` and this checklist before changing visibility; accept the result or sanitise further.
+- [x] **Public repository:** new clean repository `mdharps/dsh-marp-live-preview` (GitHub ID `1505611913`) is public; anonymous API and web requests return HTTP 200. Metadata: blank-first-run description, homepage `https://github.com/mdharps/dsh-marp-live-preview#quick-start`, eight topics, MIT licence detected, default branch `main`, issues enabled, no forks/network.
+- [x] **Privacy-safe replacement, not publication of the old history.** The former private repository was renamed to **`mdharps/dsh-marp-live-preview-prepublication-archive-20261221`** and left **private** with description “[PRIVATE INTERNAL ARCHIVE — DO NOT PUBLISH]…”. A brand-new private repository under the original name was created from the clean local tree, its history pushed, verified, and only then made public. The archive is anonymous-404; the public repository never contained the old objects. The token lacks `delete_repo`; the owner may delete the private archive manually for final cleanup.
+- [x] **Clean public Git history:** public `main` contains only the clean root `c0e1151`, evidence commit `693b3d1`, and this final docs-only record commit. One branch (`main`), no tags. Known old internal SHAs return `422 No commit found` on the public repository; only the clean two-commit history existed at anonymous clone time.
+- [x] **Current-tree privacy cleanup:** all old live screenshots deleted; remaining screenshots are synthetic Chromium captures with generic temporary paths (`C:\ProgramData\...` source before cleanup) and fictional decks. README, QUICKSTART, this checklist, validation record, tests and examples contain no internal project name, real lesson/deck identifiers, student/person names or developer home path. The only owner identifier is the legitimate `mdharps` GitHub repository/package URL.
+- [x] **Dedicated secret scan:** **gitleaks 8.30.1** scanned the anonymous public clone's full Git history (`gitleaks git`, 2 commits, ~1.52 MB) and worktree (`gitleaks dir`, ~1.38 MB): **no leaks found**, exit 0. A focused regex pass over all current text/binaries also found no banned identifiers/paths or high-signal token/private-key patterns. GitHub-hosted secret scanning reports “disabled” for this repository, so no GitHub alert-based claim is made.
+- [x] **Node/lint/syntax:** `npm run check` **92/92** (55.2 s) on the final runtime tree; fresh clone 58.1 s; anonymous public clone 66.7 s. New `test/home.test.mjs` (2) covers blank/no-scan startup, explicit home scoping/switching/clear, 400/404/405, and opt-in idempotent guided tour; `test/context.test.mjs` proves the installed `apply(ctx)` entry starts with zero decks.
+- [x] **Chromium:** `node stress/browser-validation.mjs` **68/68**, 0 unexpected console errors, on the rebuilt v3.0.0 client. New S00a blank profile/no scan, S00b choose home stays blank/scoped, S37a switch dialog, S37b switching resets, S37c opt-in guided tour click/open/coaching; previous 63 still pass. Evidence: `stress/artifacts/browser-evidence.json`.
+- [x] **Render / motion:** render **5/5**; motion **5/5** on the final v3.0.0 tree (settle 310–383 ms, final centre ≤0.56 px, rAF p95 16.9–17.2 ms, max frame interval 30.7–32.4 ms); `motion-analysis.json` regenerated.
+- [x] **Clean-clone package/runtime smoke:** private clean clone at `c0e1151` passed `npm ci` (241 packages, 26 s) and `npm run check` 92/92 (58.1 s). Through the actual Host `apply(ctx)` entry, a fresh selection returned `home:null`, one candidate folder; `/decks` was empty and `/files` had no workspace. After choosing **My Teaching Decks**, the handler listed **60 generated nested Marp decks**, full-rendered one (4 slides), patched a one-slide edit incrementally (14 ms, no full HTML), and wrote a real 193,121-byte HTML export while leaving the source Markdown byte-identical. Evidence: `stress/artifacts/publication-smoke.json`.
+- [x] **Anonymous public clone verified after publication:** cloned `https://github.com/mdharps/dsh-marp-live-preview.git` with all credential helpers disabled, `GIT_TERMINAL_PROMPT=0` and no system/global Git config. At tip `693b3d1`: two commits, branch `main`; `npm ci` installed 241 packages in 26 s; `npm run check` passed **92/92** in 66.7 s. Public README, QUICKSTART, guided tour, checklist and screenshots returned HTTP 200; public GitHub web page, API and topics/homepage were readable anonymously; private archive returned 404.
+- [x] **Package check:** final `npm pack --dry-run --json` — **32 files, 450,662 bytes packed / 1,159,789 bytes unpacked**; runtime, README, QUICKSTART, docs/detail image, guided tour, locales, icon, licence and manifest included; `node_modules`, tests, stress evidence, scripts, lockfile, Git data and this checklist excluded. Package remains private; **not** published to npm.
+- [x] **Agentic final review:** release owner reviewed all current screenshots (`home-onboarding.png`, `home-switch.png`, `example-tour.png`, `github-sync.png`, `worksheet-preview.png`, `panel-*.png`, `export-menu.png`, `docs/preview.png`) for privacy/content and verified links, metadata, package list, banned strings and scans. A human owner may still personally inspect the public page before sharing.
 
-## Status at a glance
+## Remaining manual follow-ups (not claims of failure)
 
-| Area | State before the owner's final pass |
-|---|---|
-| Node tests | **92/92** passing on the v3.0.0 tree (`npm run check`). |
-| Chromium checks | **68/68** passing, 0 unexpected console errors (`node stress/browser-validation.mjs`). |
-| Render / motion suites | **5/5 render**, **5/5 motion** on the final v3.0.0 tree (settle 310–383 ms, centre ≤0.56 px, p95 16.9–17.2 ms). |
-| Fresh-clone install | **Clean-clone package/runtime smoke passed** at `c0e1151` (Node 92/92 in clone; blank → chosen home → 60-deck render/incremental/export). DSH Desktop Plugins-UI install and native UI still need a manual reviewer smoke. |
-| Native DSH v3 UI | **Not live-verified** — automated Chromium + real handler only; fallback chat shown in captures. |
-| Plugin Manager detail render | **Not live-verified** — metadata/preview prepared and packaged. |
-| Current-tree privacy cleanup | Done by owner/docs pass (generic docs and synthetic screenshots; old live shots removed); owner final scan/acceptance still required. |
-| Git history | Sanitised by owner (orphan clean release commit, force-pushed private); verify remote head and refs. |
-| Visibility / npm | Unchanged: **private**, `"private": true`, not published to npm. |
+- **Native installed-DSH v3 UI was not confirmed live.** In the final attempt the Host plugin was reloaded and navigation of **Marp preview** was dispatched, but the Windows session locked during UI capture/automation, so the new home chooser, switch dialog, guided tour, native chat and PDF split were not visually confirmed in native DSH. v3 evidence is the production client bundle in Chromium against the real HTTP handler plus the real Host-entry clean-clone smoke; screenshots show the synthetic fallback chat, not the native composer. The earlier native-DSH window had rendered but v3 verification could not complete. Do not describe screenshots as native-DSH evidence.
+- **Rendered Plugin Manager detail preview** (`docs/preview.png`, `docs/DETAIL.md`, `docs/DETAIL.zh.md`, locale metadata) is packaged/validated by JSON and path checks, not visually confirmed inside Plugin Manager.
+- **DSH Desktop Plugins-UI installation on another fresh machine/profile**, native viewer auto-open and New deck/worksheet in installed DSH remain recommended manual smoke checks. The clean-clone runtime smoke exercised the package and Host entry, not the DSH installer GUI.
+- **Private archive cleanup:** `mdharps/dsh-marp-live-preview-prepublication-archive-20261221` is intentionally private and contains the old internal history for audit. The publishing token lacks repository-delete scope. Delete it manually when no longer needed. Never make it public. If it is deleted, old Git objects also cease to be reachable from this account.
+- **GitHub secret scanning / Dependabot alerts** are disabled for this repository (API reports secret scanning disabled, Dependabot 403). Optional owner follow-up: enable them if desired. gitleaks 8.30.1 and the focused scan already passed.
 
-## Short pre-publication sequence
+## Publication timeline
 
-1. Freeze the release commit; run the tests and fresh-clone/native smoke you require; record results.
-2. Run `npm pack --dry-run` and inspect the tarball and package metadata.
-3. Review privacy, screenshots, history and secrets; accept the result or sanitise before proceeding.
-4. Commit/push final docs/metadata and confirm the clean sanitised history is what remote `main` points at.
-5. Decide: keep private and grant collaborators access, or make public manually in GitHub Settings.
-6. If public, verify an anonymous clone, QUICKSTART, About/topics and that nothing was published to npm.
+1. Verified clean local tree, tests, fresh private clone, runtime smoke against 60 generated decks, package contents, links, banned strings, screenshots and focused credential scan.
+2. Replaced the local old history with orphan root `c0e1151`; added docs/evidence commit `693b3d1`; old local objects purged; verified old SHA absent locally.
+3. Renamed the earlier private repository to the private pre-publication archive; created a brand-new private repository with the original name, description, homepage and topics; pushed the two clean commits; verified the new repository was private, had only two commits and no old SHAs (422), and the archive stayed private/anonymous-404.
+4. Made the new repository public; waited for propagation; verified anonymous API/web 200, MIT, topics, homepage, branches/tags and clean commits.
+5. Cloned the public repository anonymously with credentials disabled; `npm ci` and full `npm run check` passed; public README/QUICKSTART/examples/screenshots checked; gitleaks history+dir clean.
+6. Updated this publication record with the actual results and pushed the final docs-only commit to public `main`; re-verified public head and clean local tree.
 
-## 1. Release candidate and tests
+## Accuracy notes
 
-- [x] Node: `npm run check` — **92/92 tests** passing (about 56 s) on the v3.0.0 tree, with syntax and ESLint passing. New `test/home.test.mjs` covers fresh blank/no-scan, home selection and switching, scope, and the optional tour.
-- [x] Browser: `node stress/browser-validation.mjs` — **68/68 Chromium checks**, 0 unexpected console errors, on the v3.0.0 tree; `stress/artifacts/browser-evidence.json` regenerated. New checks: S00a blank onboarding, S00b choosing a home stays blank and scoped, S37a switch dialog, S37b switching resets, S37c optional guided tour click/idempotent/open/coaching.
-- [x] Render and motion suites on the final v3.0.0 tree: `node stress/render-browser-check.mjs` **5/5**; `node stress/motion-analysis.mjs` **5/5** (settle 310–383 ms, final centre ≤0.56 px, rAF p95 16.9–17.2 ms, max frame interval 30.7–32.4 ms; `stress/artifacts/motion-analysis.json` regenerated).
-- [x] **Clean-clone package/runtime smoke, 21 December 2026:** cloned the private HTTPS remote into a new empty temporary directory at clean commit `c0e1151` (one commit, folder name not the repository name); `npm ci` installed 241 packages in 26 s; `npm run check` passed **92/92** inside the clone in 58.1 s. Through the installed Host `apply(ctx)` entry, a fresh selection returned `home:null`, one candidate folder, **0 decks / no files**; after choosing **My Teaching Decks**, the real handler listed all **60 generated nested Marp decks**, full-rendered one, patched only slide 0 incrementally (14 ms), and wrote a real 193,121-byte HTML export while leaving the source Markdown untouched. Evidence: `stress/artifacts/publication-smoke.json`. **Still manual:** installing this clone through the DSH Desktop Plugins UI on a fresh profile/machine, native home chooser/chat, viewer auto-open and New deck/worksheet in installed DSH.
-- [ ] **Native DSH v3 smoke (release owner).** The v3.0.0 home chooser, switch dialog, guided tour, native chat/composer and worksheet PDF split were verified in automated Chromium (real client bundle + real HTTP handler, synthetic fallback chat), **not** in an installed DSH live pass. Run a native smoke in DSH Desktop if possible before public; if not, disclose the gap (README/CHECKLIST already do) and never describe the screenshots as native DSH chat evidence.
-- [ ] **Plugin Manager rendered detail preview.** `docs/preview.png`, `docs/DETAIL.md` and `docs/DETAIL.zh.md` are prepared and packaged, but their rendering in Plugin Manager is **not live-verified**. Check it if possible and record the outcome; otherwise disclose.
+- Exports replace same-named files by design; PPTX is image-per-slide; the worksheet PDF pane is read-only, New-deck-only, needs inline browser PDF support and refreshes on mtime/size; New deck polling is ~650 ms; Files is a read-only recursive tree. The guided tour's wording uses **Follow edit** while the current toolbar control is labelled **Linked scroll**; both are described in README.
+- The real lesson repository was never staged, committed, pushed or modified by this work; only its pre-existing untracked user deck remains. No real decks or real home folders were used in tests or screenshots. No model prompt was sent during validation.
 
-## 2. Package contents
+## Final sign-off
 
-- [x] Ran `npm pack --dry-run --json` on the final v3.0.0 tree: **32 files, 450,701 bytes packed / 1,159,749 bytes unpacked**, including:
-  - runtime: `index.js`, `client.js`, `lib/*`, `shared/*`, `src/*`, `cordis.patch.yml`, `locale/en.json`, `locale/zh.json`, `icon.svg`;
-  - docs/licence/examples: `README.md`, `QUICKSTART.md`, `docs/DETAIL.md`, `docs/DETAIL.zh.md`, `docs/preview.png`, `examples/plugin-tour.md`, `LICENSE`;
-  - `package.json`.
-- [x] Confirmed the tarball excludes `node_modules/`, `test/`, `stress/`, `scripts/`, `package-lock.json`, `.git/` and this checklist and includes `examples/plugin-tour.md` so **Add example tour deck** works from an installed package. (Byte count is for the final README/QUICKSTART and runtime tree; the maintainer checklist and `stress/` evidence are excluded from the tarball.)
-- [ ] Remember the **GitHub repository** contains everything tracked (tests, stress scripts/evidence, docs) regardless of the npm tarball exclusions. Review it as a whole.
-
-## 3. Privacy and content review (remaining owner checks)
-
-- [ ] **Owner final check:** run a dedicated secret/credential scanner (gitleaks/trufflehog or equivalent) if stronger assurance is desired. The release owner's focused regex pass over the final tracked text tree and all current files (including binary bytes for the banned text) found **no** internal project name, real lesson/deck identifiers, student/person names or developer home path, and **no** high-signal GitHub-token/PAT/private-key/AWS/long-`sk` patterns. The only owner handle is the legitimate `mdharps` GitHub repository URL. This focused pass is not a full dedicated audit; check screenshots/docs too.
-- [ ] Inspect every screenshot and doc that will be public: `stress/artifacts/home-onboarding.png`, `home-switch.png`, `example-tour.png`, `panel-light.png`, `panel-dark.png`, `export-menu.png`, `github-sync.png`, `worksheet-preview.png`, `docs/preview.png`, and the generic `examples/plugin-tour.md`. They should contain only synthetic examples/temp paths; report any exception before publishing.
-- [ ] Confirm `LICENSE` (MIT) and dependency licensing are acceptable for how you distribute the plugin. Confirm README/QUICKSTART claims match the code and tests (blank first run, one chosen home, same-name export overwrite, real Git, native v3 gap).
-- [x] **History verified as far as Git hosting allows:** local and remote `main` contain only clean history rooted at `c0e1151` (the tip adds final docs/evidence only); there is one branch, no tags, no forks/network; old local objects were purged. **Important residual:** while the repository is private, GitHub's authenticated API still returns the old internal commits by their known SHA (HTTP 200) from server-side caches, and there is no API/GC control to purge them immediately. They are not reachable from `main` or any public page while private, but **before making the repository public**, the owner should obtain the strongest available removal: contact GitHub Support to purge cached unreachable objects, or create a fresh repository from this clean local checkout. **Do not make the old history public.**
-
-## 4. Manual publication steps — only when the owner chooses
-
-1. [ ] Confirm all gates above are checked or risks are explicitly accepted; confirm you are ready for the repository to become public.
-2. [ ] Commit and push the final docs/metadata to `main`; confirm the working tree contains only intended files and record the commit hash.
-3. [ ] In GitHub: **Settings → Danger Zone → Change repository visibility → Make public**, following GitHub's confirmation prompts. Do this manually from the owner's GitHub session; nothing in this repository or the docs pass changes visibility.
-4. [ ] **Never run `npm publish`.** The package stays `"private": true`; distribution is the GitHub repository/local install only.
-5. [ ] After public: verify anonymous `git clone https://github.com/mdharps/dsh-marp-live-preview.git`, `npm ci`, and follow [QUICKSTART.md](QUICKSTART.md) in a clean environment. Check README/QUICKSTART image links, GitHub About/topics/homepage, the Plugin Manager detail if applicable, and that the package is not on npm.
-6. [ ] If you decide **not** to make it public: keep the repository private and grant collaborator read access instead; share the clone/QUICKSTART only with those people. Do not promise unauthenticated clone.
-7. [ ] If problems appear after public: GitHub allows changing visibility back to private (Danger Zone); notify collaborators, noting existing clones remain.
-
-## Not done by the docs pass
-
-No visibility change, `npm publish`, GitHub metadata API call, history rewrite, secret scan, fresh-clone install or native DSH v3 live verification were performed by the documentation workstream. The docs-only edits are `README.md`, `QUICKSTART.md`, `PUBLICATION_CHECKLIST.md` and `stress/CHECKLIST.md`.
-
-## Release-owner verification completed after the docs pass
-
-- **Metadata and privacy:** GitHub description/homepage/topics were refreshed while private (homepage `#quick-start`); package v3.0.0/lock/license/keywords/engines/`files` and locale/detail metadata updated. Old live screenshots were deleted; remaining screenshots were regenerated with synthetic fixtures and generic `C:\ProgramData\...` temporary paths. Current source, tests, examples, docs and binaries passed the focused banned-string and credential-pattern scan above. No real deck/home folder was modified; real lesson files were never staged or committed.
-- **History replacement:** local old history was replaced by an orphan root commit and old local objects were purged; the private remote `main` was force-pushed with an exact lease and verified as clean history at `c0e1151` with one branch and no tags, then the final docs/evidence commit was pushed normally. The GitHub old-SHA cache caveat above remains the owner's final privacy decision; no visibility change was made.
-- **Verification:** Node **92/92**, Chromium **68/68**, render **5/5**, motion **5/5**; fresh clean-clone Node **92/92** and 60-deck runtime smoke passed. Details are recorded in [stress/CHECKLIST.md](stress/CHECKLIST.md) and `stress/artifacts/publication-smoke.json`.
-- **Still owner-manual:** native installed-DSH v3 UI/home chooser/guided tour/native chat smoke; rendered Plugin Manager detail check; acceptance of the history cache caveat or stronger purge; changing visibility; verifying anonymous public clone after publication.
-
-## Release-owner sign-off
-
-- Release version / commit: **v3.0.0** — clean root `c0e1151`; final evidence/docs commit follows on `main` (only docs/evidence changed, no runtime/bundle change).
+- Release: **v3.0.0**, runtime/bundle commit `c0e1151`; final docs/evidence commit on public `main` follows it.
 - Node: **92 / 92** · Browser: **68 / 68** · Render: **5 / 5** · Motion: **5 / 5**
-- Fresh-clone install (date, machine, outcome): **21 Dec 2026, Windows, clean private clone at `c0e1151`; `npm ci` 241 packages / 26 s; `npm run check` 92/92; actual Host entry blank → selected home → 60-deck list/render/incremental/real HTML export passed. DSH Desktop Plugins-UI install and native chats still owner-manual.**
-- Native DSH v3 smoke / accepted gap: **Pending owner — gap disclosed; automated Chromium + clean-clone Host smoke only.**
-- Plugin Manager detail render checked: **Pending owner — assets/metadata packaged, rendered listing not live-verified.**
-- Final privacy review / secret scan (tool, result): **Root focused regex scan across final tracked text/binaries — no banned internal identifiers/paths or high-signal credential patterns; dedicated gitleaks/trufflehog scan and final acceptance still owner-manual.**
-- History sanitisation verified (clean orphan commit, no old refs): **Clean history rooted at `c0e1151` only on `main` (tip is final docs/evidence), no tags/forks, old local objects purged; remote old commits remain cached by known SHA under private GitHub API — owner should purge/recreate before public.**
-- Package dry-run (files / packed / unpacked): **32 files / 450,701 bytes packed / 1,159,749 bytes unpacked (final tree; checklist and stress evidence excluded from package).**
-- Visibility change (who, when) / or kept private: **Kept private — no visibility change by root or docs workstream.**
-- Public clone + QUICKSTART verified: **Pending manual publication; authenticated private clone + QUICKSTART steps verified.**
+- Dedicated secret scan: **gitleaks 8.30.1 — Git history 0 leaks, worktree 0 leaks**; focused banned-string/pattern scan 0 hits.
+- Clean private clone smoke: **passed** — 241 packages, Node 92/92, blank → home selection → 60 decks → render/incremental/real HTML export.
+- Anonymous public clone: **passed** — no credentials, 2 clean commits, 241 packages, Node 92/92; public assets HTTP 200.
+- Public repository: **https://github.com/mdharps/dsh-marp-live-preview** — public, default `main`, MIT, clean two-commit tested history plus this record commit.
+- Private archive: **mdharps/dsh-marp-live-preview-prepublication-archive-20261221** — private, anonymous-404, owner to delete manually when ready.
+- npm: **private / not published** (`"private": true`).
+- Native DSH v3 UI, rendered Plugin Manager page, and another-machine DSH installer smoke: **not confirmed live; manual follow-ups above**.

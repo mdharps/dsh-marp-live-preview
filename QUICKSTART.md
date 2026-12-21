@@ -1,14 +1,14 @@
 # Quick start: Marp live preview for DeepSeek Harness
 
-This guide takes a new user from a granted private-repository checkout to a working live Marp workspace inside DeepSeek Harness (DSH) Desktop. You will clone the plugin, install its dependencies, register **any folder of Marp decks** as a DSH workspace, install the plugin locally, choose that folder as your deck home, and try preview, editing, export, Git sync, the New deck coding agent and the optional guided tour. Windows is the primary tested platform; macOS/Linux are partially supported where noted.
+This guide takes a new user from a GitHub checkout to a working live Marp workspace inside DeepSeek Harness (DSH) Desktop. You will clone the plugin, install its dependencies, register **any folder of Marp decks** as a DSH workspace, install the plugin locally, choose that folder as your deck home, and try preview, editing, export, Git sync, the New deck coding agent and the optional guided tour. Windows is the primary tested platform; macOS/Linux are partially supported where noted.
 
 **Result:** DSH Desktop gains a **Marp preview** panel. On a fresh profile it is blank until you choose a home folder from the folders registered in DSH. After you choose, the panel shows decks from that one folder only, with a slide carousel, linked Markdown editor and native DSH chat beside it. Your decks stay where they are; the plugin does not copy them.
 
-> The plugin repository is **private** at the time of writing. Ask the owner to grant your GitHub account access before cloning. A local install never makes the repository public and never publishes to npm.
+> The plugin repository is **public** on GitHub; no access request is needed to clone it. Installing locally never publishes the npm package (it stays `"private": true`).
 
 ## At a glance
 
-1. Clone the private plugin repository and run `npm ci`.
+1. Clone the public plugin repository and run `npm ci`.
 2. Put your Marp decks in any folder (or use a folder you already have) and register it in **DSH Workspaces**.
 3. Install the plugin via **Plugins → Add plugin → local directory**.
 4. Open **Marp preview**, pick that folder under **Choose your deck home** → **Use this folder**.
@@ -31,7 +31,7 @@ Windows is the primary tested platform. macOS/Linux support is partial: **Termin
 
 ## 2. Get the plugin
 
-Ask the owner for read access to the private repository, then clone it **outside** your deck folder:
+Clone the public repository **outside** your deck folder:
 
 ```powershell
 git clone https://github.com/mdharps/dsh-marp-live-preview.git
@@ -83,7 +83,7 @@ The plugin has **no separate settings page** for choosing a folder. It offers th
 3. Select the **cloned plugin folder** — the one containing `package.json`, `client.js`, `index.js` and the `node_modules` created by `npm ci`.
 4. Ensure the plugin is **enabled**. If you later update it, reload/re-enable it from **Plugins**.
 
-In an environment with the plugin-manager tool, the equivalent is `install_bundle` with the local clone path as the target. This is a **local install**: it does not make the private repository public and does not publish an npm package.
+In an environment with the plugin-manager tool, the equivalent is `install_bundle` with the local clone path as the target. This is a **local install**: it does not publish an npm package.
 
 ## 6. First run: choose your deck home
 
@@ -170,4 +170,4 @@ Then re-enable/reload the plugin from DSH **Plugins** (restart DSH Desktop if th
 
 Release evidence for v3.0.0: `npm run check` **92/92** Node tests, `npm run test:browser` **68/68** Chromium checks plus **5/5** render checks, and `node stress/motion-analysis.mjs` **5/5**. The suites use synthetic fixtures and privacy-safe temporary folders; the browser harness has no official DSH Conversation slot and uses synthetic Git/export fixtures, so it is not a substitute for a native DSH smoke.
 
-The clean-clone smoke was also completed: a fresh HTTPS clone of the private repository at the clean v3.0.0 commit passed `npm ci` and `npm run check` **92/92** in the clone. Its actual Host entry started with no chosen home and zero decks, offered the generated **My Teaching Decks** folder, and after selection listed all **60 generated nested Marp decks**, rendered a deck, patched a one-slide edit and wrote a real HTML export without changing the source Markdown. See [publication-smoke.json](stress/artifacts/publication-smoke.json). Installing through the DSH Desktop Plugins UI on a fresh profile and the native chat/home UI still deserve a manual reviewer check. See [README.md](README.md), [stress/CHECKLIST.md](stress/CHECKLIST.md) and the manual gates in [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md).
+The clean-clone smoke was also completed: an anonymous HTTPS clone of the public repository passed `npm ci` and `npm run check` **92/92** in the clone. Its actual Host entry started with no chosen home and zero decks, offered the generated **My Teaching Decks** folder, and after selection listed all **60 generated nested Marp decks**, rendered a deck, patched a one-slide edit and wrote a real HTML export without changing the source Markdown. See [publication-smoke.json](stress/artifacts/publication-smoke.json). Installing through the DSH Desktop Plugins UI on a fresh profile and the native chat/home UI still deserve a manual reviewer check. See [README.md](README.md), [stress/CHECKLIST.md](stress/CHECKLIST.md) and the manual gates in [PUBLICATION_CHECKLIST.md](PUBLICATION_CHECKLIST.md).
