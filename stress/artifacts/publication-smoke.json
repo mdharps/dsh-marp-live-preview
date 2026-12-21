@@ -1,22 +1,31 @@
 {
-  "release": "2.9.1",
+  "release": "3.0.0",
   "private": true,
-  "generatedDecks": 60,
+  "cleanClone": true,
+  "freshProfile": true,
+  "initialHome": null,
+  "candidateFolders": [
+    "My Teaching Decks"
+  ],
+  "decksBeforeHome": 0,
+  "filesBeforeHome": null,
+  "selectedHome": "My Teaching Decks",
   "listMs": 176,
+  "generatedDecks": 60,
   "libraryWorkspace": "My Teaching Decks",
-  "firstRelative": "lessons/unit-01/deck-01/deck-01.md",
+  "firstRelative": "units/unit-01/deck-01/deck-01.md",
   "allInsideDeckRepo": true,
   "filesWorkspace": "My Teaching Decks",
   "listedDeckFiles": 60,
   "truncated": false,
-  "firstRenderMs": 256,
+  "firstRenderMs": 284,
   "firstRender": {
     "incremental": false,
     "slideCount": 4,
     "hasHtml": true,
     "hasRenderId": true
   },
-  "incrementalRenderMs": 12,
+  "incrementalRenderMs": 14,
   "incremental": {
     "incremental": true,
     "changedIndexes": [
@@ -26,7 +35,7 @@
     "cssChanged": false,
     "hasHtml": false
   },
-  "exportMs": 12363,
+  "exportMs": 14125,
   "export": {
     "format": "html",
     "fileName": "deck-01.html",
@@ -51,7 +60,8 @@
     true,
     true,
     true,
+    true,
     true
   ],
-  "clientBundleBytes": 336080
+  "clientBundleBytes": 363919
 }
