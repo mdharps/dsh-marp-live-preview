@@ -2,7 +2,15 @@
 
 **Published public on 21 December 2026.** The source repository is **`https://github.com/mdharps/dsh-marp-live-preview`** (visibility `public`, default branch `main`, MIT). The npm package `@local/dsh-marp-live-preview` remains `"private": true` and was **not** published to npm. This file is the verification record and the remaining manual follow-ups; it no longer gates a future visibility change.
 
-Current release: **v3.2.0** — a pre-input `AGENTS.md` readiness gate for every fresh deck chat and the New deck window. Runtime/bundle commit: `feac7c9` (`client.js` 364,110 bytes). Previous releases: **v3.1.0** (`d3a655b`, evidence `04b6470`), **v3.0.0** (`c0e1151`, evidence `693b3d1`).
+Current release: **v3.2.1** — dark-mode preview background following the DSH host theme. Runtime/bundle commit: `d01797a` (`client.js` 364,852 bytes). Previous releases: **v3.2.0** (`feac7c9`, evidence `c7e1294`), **v3.1.0** (`d3a655b`, evidence `04b6470`), **v3.0.0** (`c0e1151`, evidence `693b3d1`).
+
+## v3.2.1 verification (22 December 2026)
+
+- [x] **Cause and fix:** the preview runs in a `srcdoc` iframe whose document canvas was left light/transparent, so it painted white even when `.mp-preview-stage` was dark. `lib/marp-renderer.js` now lets the preview document use `var(--mp-frame-bg)` and adds a pre-paint boot script that reads the parent DSH dark-mode state and copies the preview stage's computed background before the first body paint. The existing live `configure` postMessage now also carries `background` and `colorScheme`, so theme changes after load update the frame and switching back to light clears the override. Deck CSS/slide colours are not modified.
+- [x] **Browser evidence:** new **S17c** switches the host to dark and asserts the preview iframe background and body background equal the dark stage (`color(srgb 0.138627 0.165686 0.209608)`), `color-scheme: dark`, while the deck slide background remains `rgb(246, 241, 232)` (cream) and the light-mode background was light (`color(srgb 0.956667 0.964314 0.97451)`). New **S17d** switches back to light and verifies the canvas and color scheme restore. `panel-dark.png` regenerated and visually inspected: the preview surround is dark, slides remain cream. Evidence: `stress/artifacts/browser-evidence.json`.
+- [x] **Automated checks on the release tree:** `npm run check` **94/94** Node tests, ESLint/syntax clean; `stress/browser-validation.mjs` **72/72** Chromium checks with 0 unexpected console errors; `stress/render-browser-check.mjs` **5/5** (synthetic decks retain their direct Marp CSS cascade and cream background). No new Node tests were needed: the change is iframe/document-theme presentation covered in Chromium.
+- [x] **Version/manifest:** `package.json` and `package-lock.json` are **3.2.1**; `client.js` rebuilt from source (364,852 bytes); README/QUICKSTART release notes updated. npm remains private/unpublished.
+- [ ] **Installed-DSH GUI live smoke of v3.2.1:** not performed; the running DSH Desktop process still has the previous Host/client loaded. Reload or restart before checking the dark preview surround in the real Desktop window. The browser check exercises the production client bundle and real renderer document in Chromium.
 
 ## v3.2.0 verification (22 December 2026)
 
