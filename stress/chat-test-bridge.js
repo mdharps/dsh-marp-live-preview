@@ -20,14 +20,16 @@ export function createTestBridge() {
   const sessions = new Map()
   const prompts = []
   const draftInitializations = []
+  const creates = []
   let serial = 0
 
   const bridge = {
     sessions: {
-      async create({ workspaceId, sessionId }) {
+      async create({ workspaceId, sessionId, agentPreset }) {
         if (workspaceId !== 'synthetic') throw new Error('Unexpected workspace ' + workspaceId)
         const id = sessionId ?? `test-session-${++serial}`
         if (sessions.has(id)) throw new Error('Duplicate session ' + id)
+        creates.push({ sessionId: id, workspaceId, agentPreset })
         const snapshot = observable({
           sessionId: id, running: false, openState: 'open', promptError: null,
           lastAgentError: null, openError: null, blank: true,
@@ -45,7 +47,7 @@ export function createTestBridge() {
           subscribe: snapshot.subscribe,
           workspaceId,
         }
-        sessions.set(id, { session, modelDirectory: { store: modelStore }, title: '', prompts: [] })
+        sessions.set(id, { session, modelDirectory: { store: modelStore }, title: '', prompts: [], agentPreset })
         return id
       },
       retain(id, options) {
@@ -65,6 +67,25 @@ export function createTestBridge() {
       },
     },
     remote: {
+      agentPresets: {
+        async list() {
+          return {
+            ok: true,
+            value: {
+              presets: [
+                { id: 'standard', name: 'Standard mode', description: 'Everyday coding tasks.', isDefault: true },
+                { id: 'creator', name: 'Creator mode', description: 'Customize DSH.', isDefault: false },
+              ],
+            },
+          }
+        },
+        async read(id) {
+          const content = id === 'standard'
+            ? "- id: agent-instructions\n  name: '@deepseek-ai/dsh-agent-instructions'\n- id: tool-fs\n  name: '@deepseek-ai/dsh-tool-fs'\n- id: tool-pwsh\n  name: '@deepseek-ai/dsh-tool-pwsh'\n"
+            : "- id: persona\n  name: '@deepseek-ai/dsh-persona'\n"
+          return { ok: true, value: { agentPreset: id, name: id === 'standard' ? 'Standard mode' : 'Creator mode', content } }
+        },
+      },
       session: {
         async rename({ sessionId, title }) {
           const record = sessions.get(sessionId)
@@ -115,8 +136,9 @@ export function createTestBridge() {
             sessionId,
             prompt: typeof options.prompt === 'string' ? options.prompt : '',
             clearPreviousDraft: options.clearPreviousDraft === true,
+            whenDraftExists: options.whenDraftExists ?? null,
           })
-          return { ok: true }
+          return 'applied'
         },
       },
     },
@@ -124,6 +146,7 @@ export function createTestBridge() {
 
   const controls = {
     sessions,
+    creates,
     prompts,
     draftInitializations,
     /** Publish an incremental assistant answer without completing the turn. */

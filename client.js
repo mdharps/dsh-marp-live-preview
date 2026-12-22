@@ -332,12 +332,46 @@ window.__ModuleLoader__.load({
       fileNotMarkdown: "{name} is not a Markdown file and cannot be opened in the editor.",
       newDeck: "New deck",
       newDeckTitle: "New deck",
-      newDeckAgentSubtitle: "Tell the coding agent what you want to teach or create in {workspace}. It reads AGENTS.md and all linked guidance first, then builds a deck as Markdown or a worksheet as a PDF. A new .md deck opens automatically; a worksheet appears as a PDF preview beside the coding chat. Opening this window creates no file.",
+      newDeckAgentSubtitle: "Describe a few slides or the whole deck you want in {workspace}. The agent works from your AGENTS.md guidance and can build Markdown slides or a worksheet PDF. A new .md deck opens automatically; a worksheet appears as a PDF preview beside the coding chat. Opening this window creates no file.",
       backToPreview: "Back to preview",
       startingDeckAgent: "Starting a fresh coding agent\u2026",
       agentWarming: "Reading AGENTS.md and preparing the agent\u2026",
       agentPreparing: "Reading AGENTS.md\u2026",
       agentWarmupFailed: "The agent could not finish reading AGENTS.md.",
+      agentStarting: "Starting the deck agent\u2026",
+      agentIdle: "Not started",
+      agentIdleTitle: "Start the deck agent",
+      agentIdleHint: "A Standard-mode DSH chat is created only when you ask. No model turn runs until you send a message.",
+      agentIdlePlaceholder: "Start the deck agent first\u2026",
+      startDeckChat: "Start deck chat",
+      startDeckAgent: "Start coding agent",
+      newDeckAgentIdleHint: "Nothing runs until you start. A Standard-mode chat opens; no model turn runs until you send.",
+      agentPreRead: "Pre-read guidance",
+      agentPreReadHint: "Opt-in slow start: one extra model turn reads AGENTS.md and its linked guidance before the composer unlocks.",
+      agentMode: "Mode: {mode}",
+      agentModeTitle: "The agent preset this conversation runs under",
+      agentModeNoFileTools: "This mode has no file-editing tools.",
+      guidanceChecking: "Checking guidance\u2026",
+      guidanceMissing: "No AGENTS.md found",
+      guidanceUnavailable: "Guidance unavailable",
+      guidanceRoot: "Project root",
+      guidanceDelivery: "DSH adds these files to the first request of a capable mode.",
+      guidanceModeMissing: "This mode does not load workspace instructions.",
+      guidanceStale: "Guidance changed since this chat started.",
+      freshChat: "Fresh chat",
+      referenceDeck: "Add deck to prompt",
+      referenceDeckTitle: "Adds the deck path to the composer draft as ordinary, editable text.",
+      referenceDeckFailed: "Could not add the deck path to the draft.",
+      checksHeading: "Deck checks",
+      checksRun: "Run checks",
+      checksRunning: "Running checks\u2026",
+      checksPassed: "All checks passed",
+      checksFailed: "{count} failed",
+      checksError: "Checks could not run: {message}",
+      checkPassed: "passed",
+      checkFailed: "failed",
+      checkTimedOut: "timed out",
+      checksOutput: "Output",
       loadingAgent: "Loading\u2026",
       newDeckAgentStartFailed: "The deck agent could not start: {message}",
       newDeckAgentUnavailable: "The standard DSH conversation is not available in this client.",
@@ -582,12 +616,46 @@ window.__ModuleLoader__.load({
       fileNotMarkdown: "{name} \u4E0D\u662F Markdown \u6587\u4EF6\uFF0C\u65E0\u6CD5\u5728\u7F16\u8F91\u5668\u4E2D\u6253\u5F00\u3002",
       newDeck: "\u65B0\u5EFA\u6F14\u793A\u6587\u7A3F",
       newDeckTitle: "\u65B0\u5EFA\u6F14\u793A\u6587\u7A3F",
-      newDeckAgentSubtitle: "\u544A\u8BC9\u7F16\u7801\u4EE3\u7406\u4F60\u60F3\u5728 {workspace} \u4E2D\u6559\u4EC0\u4E48\u6216\u521B\u5EFA\u4EC0\u4E48\u3002\u5B83\u4F1A\u5148\u9605\u8BFB AGENTS.md \u53CA\u5176\u6307\u5411\u7684\u5168\u90E8\u6307\u5BFC\uFF0C\u7136\u540E\u628A\u6F14\u793A\u6587\u7A3F\u521B\u5EFA\u4E3A Markdown\uFF0C\u6216\u628A\u5DE5\u4F5C\u8868\u521B\u5EFA\u4E3A PDF\u3002\u65B0\u7684 .md \u6F14\u793A\u6587\u7A3F\u4F1A\u81EA\u52A8\u6253\u5F00\uFF1B\u5DE5\u4F5C\u8868\u4F1A\u5728\u7F16\u7801\u804A\u5929\u65C1\u663E\u793A PDF \u9884\u89C8\u3002\u53EA\u6253\u5F00\u8FD9\u4E2A\u7A97\u53E3\u4E0D\u4F1A\u521B\u5EFA\u6587\u4EF6\u3002",
+      newDeckAgentSubtitle: "\u5728 {workspace} \u4E2D\u63CF\u8FF0\u4F60\u60F3\u5236\u4F5C\u7684\u51E0\u5F20\u5E7B\u706F\u7247\u6216\u6574\u5957\u6F14\u793A\u6587\u7A3F\u3002\u4EE3\u7406\u4F1A\u4F9D\u636E AGENTS.md \u6307\u5BFC\uFF0C\u751F\u6210 Markdown \u5E7B\u706F\u7247\u6216\u5DE5\u4F5C\u8868 PDF\u3002\u65B0\u7684 .md \u6F14\u793A\u6587\u7A3F\u4F1A\u81EA\u52A8\u6253\u5F00\uFF1B\u5DE5\u4F5C\u8868\u4F1A\u5728\u7F16\u7801\u804A\u5929\u65C1\u663E\u793A PDF \u9884\u89C8\u3002\u53EA\u6253\u5F00\u8FD9\u4E2A\u7A97\u53E3\u4E0D\u4F1A\u521B\u5EFA\u6587\u4EF6\u3002",
       backToPreview: "\u8FD4\u56DE\u9884\u89C8",
       startingDeckAgent: "\u6B63\u5728\u542F\u52A8\u65B0\u7684\u7F16\u7801\u4EE3\u7406\u2026",
       agentWarming: "\u6B63\u5728\u9605\u8BFB AGENTS.md \u5E76\u51C6\u5907\u4EE3\u7406\u2026",
       agentPreparing: "\u6B63\u5728\u9605\u8BFB AGENTS.md\u2026",
       agentWarmupFailed: "\u4EE3\u7406\u672A\u80FD\u5B8C\u6210\u9605\u8BFB AGENTS.md\u3002",
+      agentStarting: "\u6B63\u5728\u542F\u52A8\u6F14\u793A\u6587\u7A3F\u4EE3\u7406\u2026",
+      agentIdle: "\u5C1A\u672A\u542F\u52A8",
+      agentIdleTitle: "\u542F\u52A8\u6F14\u793A\u6587\u7A3F\u4EE3\u7406",
+      agentIdleHint: "\u53EA\u6709\u5728\u60A8\u9700\u8981\u65F6\u624D\u4F1A\u521B\u5EFA\u6807\u51C6\u6A21\u5F0F\u7684 DSH \u804A\u5929\u3002\u53D1\u9001\u6D88\u606F\u524D\u4E0D\u4F1A\u8FD0\u884C\u6A21\u578B\u8F6E\u6B21\u3002",
+      agentIdlePlaceholder: "\u8BF7\u5148\u542F\u52A8\u6F14\u793A\u6587\u7A3F\u4EE3\u7406\u2026",
+      startDeckChat: "\u542F\u52A8\u6F14\u793A\u6587\u7A3F\u804A\u5929",
+      startDeckAgent: "\u542F\u52A8\u7F16\u7801\u4EE3\u7406",
+      newDeckAgentIdleHint: "\u5728\u60A8\u542F\u52A8\u4E4B\u524D\u4E0D\u4F1A\u8FD0\u884C\u4EFB\u4F55\u5185\u5BB9\u3002\u4F1A\u6253\u5F00\u6807\u51C6\u6A21\u5F0F\u7684\u804A\u5929\uFF1B\u53D1\u9001\u6D88\u606F\u524D\u4E0D\u4F1A\u8FD0\u884C\u6A21\u578B\u8F6E\u6B21\u3002",
+      agentPreRead: "\u9884\u8BFB\u6307\u5BFC\u6587\u4EF6",
+      agentPreReadHint: "\u53EF\u9009\u7684\u6162\u901F\u542F\u52A8\uFF1A\u5728\u8F93\u5165\u6846\u89E3\u9501\u524D\uFF0C\u989D\u5916\u7528\u4E00\u8F6E\u6A21\u578B\u8BFB\u53D6 AGENTS.md \u53CA\u5176\u94FE\u63A5\u7684\u6307\u5BFC\u6587\u4EF6\u3002",
+      agentMode: "\u6A21\u5F0F\uFF1A{mode}",
+      agentModeTitle: "\u6B64\u5BF9\u8BDD\u4F7F\u7528\u7684\u4EE3\u7406\u9884\u8BBE",
+      agentModeNoFileTools: "\u6B64\u6A21\u5F0F\u6CA1\u6709\u6587\u4EF6\u7F16\u8F91\u5DE5\u5177\u3002",
+      guidanceChecking: "\u6B63\u5728\u68C0\u67E5\u6307\u5BFC\u6587\u4EF6\u2026",
+      guidanceMissing: "\u672A\u627E\u5230 AGENTS.md",
+      guidanceUnavailable: "\u65E0\u6CD5\u8BFB\u53D6\u6307\u5BFC\u6587\u4EF6",
+      guidanceRoot: "\u9879\u76EE\u6839\u76EE\u5F55",
+      guidanceDelivery: "\u652F\u6301\u7684\u6A21\u5F0F\u4F1A\u5728\u9996\u6B21\u8BF7\u6C42\u4E2D\u52A0\u5165\u8FD9\u4E9B\u6587\u4EF6\u3002",
+      guidanceModeMissing: "\u6B64\u6A21\u5F0F\u4E0D\u4F1A\u52A0\u8F7D\u5DE5\u4F5C\u533A\u6307\u5BFC\u6587\u4EF6\u3002",
+      guidanceStale: "\u6B64\u804A\u5929\u5F00\u59CB\u540E\u6307\u5BFC\u6587\u4EF6\u5DF2\u66F4\u6539\u3002",
+      freshChat: "\u65B0\u5EFA\u804A\u5929",
+      referenceDeck: "\u628A\u6F14\u793A\u6587\u7A3F\u52A0\u5165\u63D0\u793A",
+      referenceDeckTitle: "\u5C06\u6F14\u793A\u6587\u7A3F\u8DEF\u5F84\u4F5C\u4E3A\u666E\u901A\u53EF\u7F16\u8F91\u6587\u672C\u52A0\u5165\u8F93\u5165\u6846\u8349\u7A3F\u3002",
+      referenceDeckFailed: "\u65E0\u6CD5\u628A\u6F14\u793A\u6587\u7A3F\u8DEF\u5F84\u52A0\u5165\u8349\u7A3F\u3002",
+      checksHeading: "\u6F14\u793A\u6587\u7A3F\u68C0\u67E5",
+      checksRun: "\u8FD0\u884C\u68C0\u67E5",
+      checksRunning: "\u6B63\u5728\u8FD0\u884C\u68C0\u67E5\u2026",
+      checksPassed: "\u6240\u6709\u68C0\u67E5\u5747\u5DF2\u901A\u8FC7",
+      checksFailed: "{count} \u9879\u5931\u8D25",
+      checksError: "\u65E0\u6CD5\u8FD0\u884C\u68C0\u67E5\uFF1A{message}",
+      checkPassed: "\u901A\u8FC7",
+      checkFailed: "\u5931\u8D25",
+      checkTimedOut: "\u8D85\u65F6",
+      checksOutput: "\u8F93\u51FA",
       loadingAgent: "\u6B63\u5728\u52A0\u8F7D\u2026",
       newDeckAgentStartFailed: "\u65E0\u6CD5\u542F\u52A8\u6F14\u793A\u6587\u7A3F\u4EE3\u7406\uFF1A{message}",
       newDeckAgentUnavailable: "\u6B64\u5BA2\u6237\u7AEF\u4E2D\u65E0\u6CD5\u4F7F\u7528\u6807\u51C6 DSH \u5BF9\u8BDD\u754C\u9762\u3002",
@@ -1669,6 +1737,38 @@ window.__ModuleLoader__.load({
     .mp-agent-state { color: var(--dsw-alias-label-secondary); font-size: 10px; white-space: nowrap; }
     .mp-agent-state.is-running { color: #278455; font-weight: 600; }
     .mp-chat-context { flex: 0 0 auto; padding: 6px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); font-size: 10px; line-height: 1.35; color: var(--dsw-alias-label-secondary); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+    .mp-chat-setup { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 5px 12px 6px; border-bottom: 1px solid var(--dsw-alias-border-l1); font-size: 10px; line-height: 1.35; color: var(--dsw-alias-label-secondary); }
+    .mp-chat-guide > summary { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; list-style: none; }
+    .mp-chat-guide > summary::-webkit-details-marker { display: none; }
+    .mp-chat-guide-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mp-chat-guide-dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-border-l2); }
+    .mp-chat-guide-dot.is-ok { background: #278455; }
+    .mp-chat-guide-dot.is-none { background: #c58b2a; }
+    .mp-chat-guide-body { margin-top: 4px; padding: 6px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-1); }
+    .mp-chat-guide-body p { margin: 4px 0 0; }
+    .mp-chat-guide-body ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+    .mp-chat-guide-body li { display: flex; justify-content: space-between; gap: 8px; }
+    .mp-chat-guide-body code { min-width: 0; overflow-wrap: anywhere; font-family: Consolas, "Courier New", monospace; font-size: 10px; }
+    .mp-chat-guide-body li span { flex: 0 0 auto; }
+    .mp-chat-guide-warn { color: #a65a1f; }
+    .mp-chat-mode-warning { color: #8a5a13; }
+    .mp-chat-mode-chip { padding: 1px 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; font-size: 9.5px; white-space: nowrap; }
+    .mp-chat-setup-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+    .mp-chat-setup-button { padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 10px; line-height: 1.4; cursor: pointer; }
+    .mp-chat-setup-button:hover { border-color: var(--dsw-alias-brand-primary); }
+    .mp-chat-setup-button:disabled { opacity: 0.6; cursor: default; }
+    .mp-chat-setup-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+    .mp-chat-setup-toggle input { width: 11px; height: 11px; margin: 0; }
+    .mp-chat-inline-action { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; text-decoration: underline; cursor: pointer; }
+    .mp-chat-checks > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .mp-chat-checks-count { padding: 0 5px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); font-size: 9px; }
+    .mp-chat-checks-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; }
+    .mp-checks-summary.is-ok { color: #278455; }
+    .mp-checks-summary.is-fail { color: #b24848; }
+    .mp-checks-list { display: flex; flex-direction: column; gap: 3px; width: 100%; margin: 0; padding: 0; list-style: none; }
+    .mp-checks-row { display: flex; justify-content: space-between; gap: 8px; }
+    .mp-checks-list li.is-fail .mp-checks-row { color: #b24848; }
+    .mp-checks-list pre { max-height: 180px; margin: 3px 0; padding: 6px; overflow: auto; border-radius: 6px; background: var(--dsw-alias-bg-layer-1); font-family: Consolas, "Courier New", monospace; font-size: 10px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
     .mp-chat-transcript { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
     .mp-chat-transcript:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
     .mp-chat-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 12px 4px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.55; }
@@ -1951,6 +2051,145 @@ window.__ModuleLoader__.load({
     var import_react = __toESM(require("react"), 1);
     var h = import_react.default.createElement;
     var SESSION_WARMUP_ENDPOINT = "/api/marp-preview/session-warmup";
+    var SETUP_API_BASE = "/api/marp-preview";
+    var DECK_AGENT_PRESET = "standard";
+    var STRICT_GUIDANCE_KEY = "dsh.marp-live-preview.strict-guidance";
+    async function setupRequest(path, { method = "GET", body } = {}) {
+      const headers = body === void 0 ? void 0 : { "Content-Type": "application/json" };
+      let response;
+      try {
+        response = await fetch(`${SETUP_API_BASE}${path}`, {
+          method,
+          headers,
+          body: body === void 0 ? void 0 : JSON.stringify(body),
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+      } catch {
+        throw new Error("Could not reach the Marp preview service.");
+      }
+      let payload = {};
+      try {
+        payload = await response.json();
+      } catch {
+      }
+      if (!response.ok || payload?.ok !== true) {
+        throw new Error(payload?.message || `Request failed (${response.status}).`);
+      }
+      return payload;
+    }
+    function useStrictGuidancePreference() {
+      const [strict, setStrict] = (0, import_react.useState)(() => {
+        try {
+          return localStorage.getItem(STRICT_GUIDANCE_KEY) === "1";
+        } catch {
+          return false;
+        }
+      });
+      const update = (0, import_react.useCallback)((value) => {
+        setStrict(Boolean(value));
+        try {
+          localStorage.setItem(STRICT_GUIDANCE_KEY, value ? "1" : "0");
+        } catch {
+        }
+      }, []);
+      return [strict, update];
+    }
+    function useWorkspaceGuidance(workspaceId) {
+      const [state, setState] = (0, import_react.useState)({ status: "idle", guidance: null, error: "" });
+      (0, import_react.useEffect)(() => {
+        if (!workspaceId) {
+          setState({ status: "idle", guidance: null, error: "" });
+          return void 0;
+        }
+        let cancelled = false;
+        setState({ status: "loading", guidance: null, error: "" });
+        const load = async () => {
+          try {
+            const payload = await setupRequest("/guidance");
+            if (cancelled) return;
+            setState((previous) => {
+              if (previous.status === "ready" && JSON.stringify(previous.guidance) === JSON.stringify(payload.guidance ?? null)) return previous;
+              return { status: "ready", guidance: payload.guidance ?? null, error: "" };
+            });
+          } catch (error) {
+            if (cancelled) return;
+            setState((previous) => previous.status === "ready" ? previous : { status: "error", guidance: null, error: error?.message || String(error) });
+          }
+        };
+        void load();
+        const timer = window.setInterval(load, 5e3);
+        return () => {
+          cancelled = true;
+          window.clearInterval(timer);
+        };
+      }, [workspaceId]);
+      return state;
+    }
+    function formatGuidanceBytes(bytes) {
+      if (!Number.isFinite(bytes)) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    async function resolveDeckPreset(remotes) {
+      const requested = DECK_AGENT_PRESET;
+      if (!remotes?.agentPresets?.list) return { id: requested, requested, checked: false, fallback: false };
+      try {
+        const listed = await remotes.agentPresets.list();
+        if (listed?.ok === false) throw new Error(listed.error?.message || "preset roster unavailable");
+        const rows = listed?.value?.presets ?? listed?.presets ?? [];
+        const standard = rows.find((row) => row.id === requested && !row.broken);
+        const chosen = standard ?? rows.find((row) => row.isDefault && !row.broken) ?? rows.find((row) => !row.broken);
+        if (!chosen) {
+          return { id: requested, requested, checked: true, fallback: false, warning: "No usable agent mode was found; using the DSH default." };
+        }
+        let loadsGuidance = null;
+        let hasFileTools = null;
+        try {
+          const read = typeof remotes.agentPresets.read === "function" ? await remotes.agentPresets.read(chosen.id) : null;
+          if (read?.ok === true) {
+            const content = read.value?.content ?? read.content ?? "";
+            loadsGuidance = content.includes("@deepseek-ai/dsh-agent-instructions");
+            hasFileTools = content.includes("@deepseek-ai/dsh-tool-fs") && (content.includes("@deepseek-ai/dsh-tool-pwsh") || content.includes("@deepseek-ai/dsh-tool-bash"));
+          }
+        } catch {
+        }
+        return {
+          id: chosen.id,
+          requested,
+          checked: true,
+          fallback: chosen.id !== requested,
+          label: chosen.name || chosen.id,
+          loadsGuidance,
+          hasFileTools,
+          warning: chosen.id !== requested ? `Standard mode is unavailable; using ${chosen.name || chosen.id}.` : ""
+        };
+      } catch (error) {
+        return { id: requested, requested, checked: false, fallback: false, warning: `Could not check agent modes: ${error?.message || error}` };
+      }
+    }
+    async function createDeckChatSession(sessions, remotes, workspaceId) {
+      const choice = await resolveDeckPreset(remotes);
+      const request = { workspaceId, sessionId: globalThis.crypto.randomUUID() };
+      if (choice.id) request.agentPreset = choice.id;
+      try {
+        const id = await sessions.create(request);
+        return { id, preset: choice };
+      } catch (error) {
+        if (!request.agentPreset) throw error;
+        const retry = { workspaceId, sessionId: globalThis.crypto.randomUUID() };
+        const id = await sessions.create(retry);
+        return {
+          id,
+          preset: {
+            ...choice,
+            id: void 0,
+            fallback: true,
+            warning: `Standard mode could not be used (${error?.message || "the preset was refused"}); using the DSH default.`
+          }
+        };
+      }
+    }
     async function prepareAgentForInput(sessionId, failedMessage = "") {
       const response = await fetch(SESSION_WARMUP_ENDPOINT, {
         method: "POST",
@@ -2015,14 +2254,17 @@ window.__ModuleLoader__.load({
       for (const live of streaming.values()) if (live.text.trim()) rows.push(live);
       return rows;
     }
-    function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
+    function useDeckChats(bridge, deck, nativeChat = false, labels = {}, strictGuidance = false) {
       const { sessions, remotes, dirs, conversation } = bridge ?? {};
       const [chats, setChats] = (0, import_react.useState)({});
       const [tick, setTick] = (0, import_react.useState)(0);
       const attachedRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
       const adoptedSessionRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
+      const adoptedPresetRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
       const labelsRef = (0, import_react.useRef)(labels);
       labelsRef.current = labels;
+      const strictRef = (0, import_react.useRef)(strictGuidance);
+      strictRef.current = strictGuidance;
       const deckRef = (0, import_react.useRef)(deck);
       deckRef.current = deck;
       const ready = Boolean(sessions && remotes?.session);
@@ -2044,13 +2286,20 @@ window.__ModuleLoader__.load({
           deck: active2?.workspaceId ? { path, workspaceId: active2.workspaceId, relativePath: active2.relativePath } : null
         };
         attachedRef.current.set(path, chat);
-        setChats((all) => ({ ...all, [path]: { ...all[path], path, state: "starting", ready: false, warming: true, reference: null, error: "" } }));
+        setChats((all) => ({ ...all, [path]: { ...all[path], path, state: "starting", ready: false, warming: false, reference: null, error: "" } }));
         chat.promise = (async () => {
           try {
             const workspaceId = chat.deck?.workspaceId;
             if (!workspaceId) throw new Error("This deck does not have a workspace for a coding agent.");
             const adoptedId = adoptedSessionRef.current.get(path);
-            const id = adoptedId ?? await sessions.create({ workspaceId, sessionId: globalThis.crypto.randomUUID() });
+            let id = adoptedId;
+            if (!id) {
+              const created = await createDeckChatSession(sessions, remotes, workspaceId);
+              id = created.id;
+              chat.presetChoice = created.preset;
+            } else {
+              chat.presetChoice = adoptedPresetRef.current.get(path) ?? null;
+            }
             if (attachedRef.current.get(path) !== chat) return null;
             const reference = sessions.retain(id, { source: "gateway", facets: { conversation: true } });
             chat.reference = reference;
@@ -2062,7 +2311,7 @@ window.__ModuleLoader__.load({
             const session = reference.binding.session;
             chat.session = session;
             chat.sessionId = id;
-            if (!adoptedId) {
+            if (!adoptedId && strictRef.current) {
               const blockReason = labelsRef.current?.preparing || "Reading AGENTS.md\u2026";
               chat.composerBlocked = setComposerBlock(conversation, id, blockReason);
               setChats((all) => all[path] ? {
@@ -2129,11 +2378,12 @@ window.__ModuleLoader__.load({
                 openState: snap.openState,
                 error: snap.promptError?.error?.message || snap.lastAgentError || snap.openError?.message || "",
                 title: conversationTitle(path),
-                deck: chat.deck
+                deck: chat.deck,
+                preset: chat.presetChoice ?? null
               };
               setChats((all) => {
                 const previous = all[path];
-                if (previous?.ready === true && previous.sessionId === id && previous.reference === reference && previous.warming === false && previous.running === next.running && previous.state === next.state && previous.openState === next.openState && previous.error === next.error && previous.title === next.title && previous.deck === next.deck) return all;
+                if (previous?.ready === true && previous.sessionId === id && previous.reference === reference && previous.warming === false && previous.running === next.running && previous.state === next.state && previous.openState === next.openState && previous.error === next.error && previous.title === next.title && previous.deck === next.deck && previous.preset === next.preset) return all;
                 return { ...all, [path]: { ...previous, ...next } };
               });
             };
@@ -2200,7 +2450,7 @@ window.__ModuleLoader__.load({
       }, [conversation, getChat]);
       (0, import_react.useEffect)(() => {
         if (!ready || !deckPath) return;
-        void getChat(deckPath);
+        if (adoptedSessionRef.current.has(deckPath)) void getChat(deckPath);
       }, [ready, deckPath, getChat]);
       (0, import_react.useEffect)(() => () => {
         for (const chat of attachedRef.current.values()) {
@@ -2212,7 +2462,7 @@ window.__ModuleLoader__.load({
         }
         attachedRef.current.clear();
       }, [conversation]);
-      const active = deckPath ? chats[deckPath] ?? { path: deckPath, ready: false } : null;
+      const active = deckPath ? chats[deckPath] ?? { path: deckPath, ready: false, state: "idle", warming: false } : null;
       const engine = (0, import_react.useMemo)(() => {
         const chat = deckPath ? attachedRef.current.get(deckPath) : null;
         return chat?.session && !nativeChat ? {
@@ -2231,9 +2481,23 @@ window.__ModuleLoader__.load({
         const chat = await getChat(path);
         return chat?.ready ? chat : null;
       }, [getChat]);
-      const adoptSession = (0, import_react.useCallback)((path, sessionId, deckInfo) => {
+      const start = (0, import_react.useCallback)((path) => path ? getChat(path) : null, [getChat]);
+      const addDeckReference = (0, import_react.useCallback)(async (path, text) => {
+        if (!path || !text) return false;
+        try {
+          const chat = await ensure(path);
+          const binding = chat?.reference?.binding;
+          const input = conversation?.input;
+          if (!binding || !input || typeof input.requestDraftInitialization !== "function") return false;
+          return input.requestDraftInitialization(binding, { prompt: text, whenDraftExists: "append" }) === "applied";
+        } catch {
+          return false;
+        }
+      }, [ensure, conversation]);
+      const adoptSession = (0, import_react.useCallback)((path, sessionId, deckInfo, preset = null) => {
         if (typeof path === "string" && path && typeof sessionId === "string" && sessionId) {
           adoptedSessionRef.current.set(path, sessionId);
+          if (preset) adoptedPresetRef.current.set(path, preset);
         }
       }, []);
       const prompt = (0, import_react.useCallback)(async (path, text) => {
@@ -2273,18 +2537,23 @@ window.__ModuleLoader__.load({
         prompt,
         cancel,
         ensure,
+        start,
+        addDeckReference,
+        canReference: typeof conversation?.input?.requestDraftInitialization === "function",
         adoptSession,
         dismissError,
         retry,
         sync: notify
       };
     }
-    function useDraftChat(bridge, workspaceId, active, initialPrompt = "", labels = {}) {
-      const { sessions, conversation } = bridge ?? {};
+    function useDraftChat(bridge, workspaceId, active, initialPrompt = "", labels = {}, strictGuidance = false) {
+      const { sessions, remotes, conversation } = bridge ?? {};
       const promptRef = (0, import_react.useRef)(initialPrompt);
       promptRef.current = initialPrompt;
       const labelsRef = (0, import_react.useRef)(labels);
       labelsRef.current = labels;
+      const strictRef = (0, import_react.useRef)(strictGuidance);
+      strictRef.current = strictGuidance;
       const [attempt, setAttempt] = (0, import_react.useState)(0);
       const [state, setState] = (0, import_react.useState)({
         ready: false,
@@ -2295,7 +2564,8 @@ window.__ModuleLoader__.load({
         reference: null,
         workspaceId: null,
         error: "",
-        settled: 0
+        settled: 0,
+        preset: null
       });
       const draftRef = (0, import_react.useRef)(null);
       (0, import_react.useEffect)(() => {
@@ -2310,7 +2580,8 @@ window.__ModuleLoader__.load({
             reference: null,
             workspaceId: workspaceId ?? null,
             error: "The DSH chat service is not available in this profile.",
-            settled: 0
+            settled: 0,
+            preset: null
           });
           return void 0;
         }
@@ -2324,7 +2595,8 @@ window.__ModuleLoader__.load({
             reference: null,
             workspaceId: null,
             error: "",
-            settled: 0
+            settled: 0,
+            preset: null
           });
           return void 0;
         }
@@ -2350,14 +2622,17 @@ window.__ModuleLoader__.load({
           reference: null,
           workspaceId,
           error: "",
-          settled: 0
+          settled: 0,
+          preset: null
         });
         void (async () => {
           try {
-            const id = await sessions.create({ workspaceId, sessionId: globalThis.crypto.randomUUID() });
+            const created = await createDeckChatSession(sessions, remotes, workspaceId);
+            const id = created.id;
             if (disposed || draftRef.current !== draft) return;
+            draft.preset = created.preset;
             draft.sessionId = id;
-            setState((previous) => ({ ...previous, sessionId: id, state: "warming", warming: true, error: "" }));
+            setState((previous) => ({ ...previous, sessionId: id, state: "starting", warming: false, preset: created.preset, error: "" }));
             const reference = sessions.retain(id, { source: "gateway", facets: { conversation: true } });
             draft.reference = reference;
             await reference.ready;
@@ -2365,31 +2640,33 @@ window.__ModuleLoader__.load({
               reference.release();
               return;
             }
-            draft.composerBlocked = setComposerBlock(conversation, id, labelsRef.current?.preparing || "Reading AGENTS.md\u2026");
-            setState((previous) => ({
-              ...previous,
-              sessionId: id,
-              state: "warming",
-              warming: true,
-              error: "",
-              reference: draft.composerBlocked ? reference : null
-            }));
-            try {
-              await prepareAgentForInput(id, labelsRef.current?.failed);
-            } catch (error) {
+            if (strictRef.current) {
+              draft.composerBlocked = setComposerBlock(conversation, id, labelsRef.current?.preparing || "Reading AGENTS.md\u2026");
+              setState((previous) => ({
+                ...previous,
+                sessionId: id,
+                state: "warming",
+                warming: true,
+                error: "",
+                reference: draft.composerBlocked ? reference : null
+              }));
+              try {
+                await prepareAgentForInput(id, labelsRef.current?.failed);
+              } catch (error) {
+                if (draft.composerBlocked) {
+                  setComposerBlock(conversation, id, null);
+                  draft.composerBlocked = false;
+                }
+                throw error;
+              }
               if (draft.composerBlocked) {
                 setComposerBlock(conversation, id, null);
                 draft.composerBlocked = false;
               }
-              throw error;
-            }
-            if (draft.composerBlocked) {
-              setComposerBlock(conversation, id, null);
-              draft.composerBlocked = false;
-            }
-            if (disposed || draftRef.current !== draft) {
-              reference.release();
-              return;
+              if (disposed || draftRef.current !== draft) {
+                reference.release();
+                return;
+              }
             }
             const session = reference.binding.session;
             draft.session = session;
@@ -2417,9 +2694,10 @@ window.__ModuleLoader__.load({
                 reference,
                 workspaceId,
                 error: snap.promptError?.error?.message || snap.lastAgentError || snap.openError?.message || "",
-                settled: draft.settleCount
+                settled: draft.settleCount,
+                preset: draft.preset ?? null
               };
-              setState((previous) => previous.ready === true && previous.sessionId === id && previous.reference === reference && previous.warming === false && previous.running === next.running && previous.error === next.error && previous.settled === next.settled && previous.workspaceId === next.workspaceId ? previous : next);
+              setState((previous) => previous.ready === true && previous.sessionId === id && previous.reference === reference && previous.warming === false && previous.running === next.running && previous.error === next.error && previous.settled === next.settled && previous.workspaceId === next.workspaceId && previous.preset === next.preset ? previous : next);
             };
             draft.sync = sync;
             draft.dispose = session.subscribe(sync);
@@ -2450,7 +2728,8 @@ window.__ModuleLoader__.load({
               reference: null,
               workspaceId,
               error: error?.message || String(error),
-              settled: 0
+              settled: 0,
+              preset: null
             });
           }
         })();
@@ -2505,7 +2784,8 @@ window.__ModuleLoader__.load({
           reference: null,
           workspaceId: null,
           error: "",
-          settled: 0
+          settled: 0,
+          preset: null
         });
       }, [conversation]);
       return { ...state, retry, reset };
@@ -2514,14 +2794,15 @@ window.__ModuleLoader__.load({
       const text = message.text;
       return /* @__PURE__ */ h("article", { className: `mp-chat-message is-${message.role}`, "data-chat-role": message.role }, /* @__PURE__ */ h("div", { className: "mp-chat-message-head" }, message.role === "user" ? "You" : "Coding agent", message.interrupted ? " \xB7 stopped" : message.streaming ? " \xB7 responding" : ""), /* @__PURE__ */ h("div", { className: "mp-chat-message-copy" }, text));
     }
-    function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {} }) {
+    function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {}, t, onStart, meta = null }) {
       const [draft, setDraft] = (0, import_react.useState)("");
       const [error, setError] = (0, import_react.useState)("");
       const [sending, setSending] = (0, import_react.useState)(false);
       const [follow, setFollow] = (0, import_react.useState)(true);
       const scroller = (0, import_react.useRef)(null);
       const session = chats.sessions[deck?.path] ?? chats.active;
-      const warming = !session?.ready || Boolean(session?.warming);
+      const idle = Boolean(deck) && (!session || session.state === "idle");
+      const warming = Boolean(deck) && !idle && (!session?.ready || Boolean(session?.warming));
       const messages = engine.messages ?? [];
       const model = engine.model;
       const runningAgents = Object.values(chats.sessions).filter((item) => item?.running).length;
@@ -2533,7 +2814,7 @@ window.__ModuleLoader__.load({
       }, [deck?.path]);
       const send = async () => {
         const text = draft.trim();
-        if (!text || !deck || sending || warming || session?.running) return;
+        if (!text || !deck || sending || warming || idle || session?.running) return;
         setError("");
         setSending(true);
         try {
@@ -2545,7 +2826,10 @@ window.__ModuleLoader__.load({
           setSending(false);
         }
       };
-      return /* @__PURE__ */ h("section", { className: "mp-pane mp-chat-pane", "aria-label": "Deck agent chat" }, /* @__PURE__ */ h("div", { className: "mp-pane-head" }, /* @__PURE__ */ h("div", { className: "mp-pane-title" }, /* @__PURE__ */ h("span", { className: "mp-chat-mark", "aria-hidden": "true" }, "\u2726"), " Agent chat"), /* @__PURE__ */ h("span", { className: `mp-agent-state ${session?.running ? "is-running" : ""}`, "aria-live": "polite" }, session?.running ? "Working" : session?.ready ? "Ready" : warming ? labels.preparing || "Preparing\u2026" : session?.state === "error" ? "Unavailable" : "New chat")), /* @__PURE__ */ h("div", { className: "mp-chat-context", title: deck?.path }, deck ? `Talking to the agent about ${deck.name}` : "Open a deck to start a focused agent conversation", runningAgents > 1 ? ` \xB7 ${runningAgents} agents working` : ""), !chats.available && /* @__PURE__ */ h("div", { className: "mp-chat-notice" }, "The DSH chat service is not loaded in this profile."), !deck && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Pick a deck to start"), /* @__PURE__ */ h("span", null, "Each deck keeps its own conversation. Agents on other decks keep running when you switch.")), deck && /* @__PURE__ */ h("div", { className: "mp-chat-transcript", ref: scroller, tabIndex: 0, "aria-label": `Conversation for ${deck.name}` }, warming && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty mp-chat-warming", role: "status" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, labels.warming || "Reading AGENTS.md and preparing the agent\u2026"), /* @__PURE__ */ h("span", null, "The composer unlocks once the agent has read and understood the repository guidance.")), messages.length === 0 && !warming && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Ask for a change to ", deck.name), /* @__PURE__ */ h("span", null, "For example: \u201CAdd a worked example after this slide\u201D or \u201CImprove the spacing on the practice grid.\u201D"), /* @__PURE__ */ h("span", null, "Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.")), messages.map((message) => /* @__PURE__ */ h(ChatMessage, { key: message.id, message })), session?.running && !messages.some((message) => message.streaming) && /* @__PURE__ */ h("div", { className: "mp-chat-thinking", role: "status" }, "The agent is thinking or using tools\u2026")), session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-notice mp-chat-error", role: "alert" }, /* @__PURE__ */ h("span", null, session.error), !session?.reference && chats.retry && /* @__PURE__ */ h("button", { type: "button", onClick: () => {
+      return /* @__PURE__ */ h("section", { className: "mp-pane mp-chat-pane", "aria-label": "Deck agent chat" }, /* @__PURE__ */ h("div", { className: "mp-pane-head" }, /* @__PURE__ */ h("div", { className: "mp-pane-title" }, /* @__PURE__ */ h("span", { className: "mp-chat-mark", "aria-hidden": "true" }, "\u2726"), " Agent chat"), /* @__PURE__ */ h("span", { className: `mp-agent-state ${session?.running ? "is-running" : ""}`, "aria-live": "polite" }, session?.running ? "Working" : session?.ready ? "Ready" : idle ? t ? t("agentIdle") : "Not started" : warming ? labels.preparing || "Preparing\u2026" : session?.state === "error" ? "Unavailable" : "New chat")), /* @__PURE__ */ h("div", { className: "mp-chat-context", title: deck?.path }, deck ? `Talking to the agent about ${deck.name}` : "Open a deck to start a focused agent conversation", runningAgents > 1 ? ` \xB7 ${runningAgents} agents working` : ""), meta, !chats.available && /* @__PURE__ */ h("div", { className: "mp-chat-notice" }, "The DSH chat service is not loaded in this profile."), !deck && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Pick a deck to start"), /* @__PURE__ */ h("span", null, "Each deck keeps its own conversation. Agents on other decks keep running when you switch.")), deck && /* @__PURE__ */ h("div", { className: "mp-chat-transcript", ref: scroller, tabIndex: 0, "aria-label": `Conversation for ${deck.name}` }, idle && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty mp-chat-idle", role: "status" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, t ? t("agentIdleTitle") : "Start the deck agent"), /* @__PURE__ */ h("span", null, t ? t("agentIdleHint") : "A Standard-mode DSH chat, created only when you ask. No model turn runs until you send a message."), /* @__PURE__ */ h("button", { type: "button", className: "mp-chat-send", onClick: () => {
+        setError("");
+        onStart?.(deck.path);
+      } }, t ? t("startDeckChat") : "Start deck chat")), warming && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty mp-chat-warming", role: "status" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, labels.warming || "Reading AGENTS.md and preparing the agent\u2026"), /* @__PURE__ */ h("span", null, "The composer unlocks once the agent has read and understood the repository guidance.")), messages.length === 0 && !warming && !idle && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Ask for a change to ", deck.name), /* @__PURE__ */ h("span", null, "For example: \u201CAdd a worked example after this slide\u201D or \u201CImprove the spacing on the practice grid.\u201D"), /* @__PURE__ */ h("span", null, "Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.")), messages.map((message) => /* @__PURE__ */ h(ChatMessage, { key: message.id, message })), session?.running && !messages.some((message) => message.streaming) && /* @__PURE__ */ h("div", { className: "mp-chat-thinking", role: "status" }, "The agent is thinking or using tools\u2026")), session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-notice mp-chat-error", role: "alert" }, /* @__PURE__ */ h("span", null, session.error), !session?.reference && chats.retry && /* @__PURE__ */ h("button", { type: "button", onClick: () => {
         setError("");
         void chats.retry(deck.path);
       } }, labels.retry || "Retry"), /* @__PURE__ */ h("button", { type: "button", onClick: () => {
@@ -2554,14 +2838,84 @@ window.__ModuleLoader__.load({
       } }, "Dismiss")), deck && /* @__PURE__ */ h("form", { className: "mp-chat-compose", onSubmit: (event) => {
         event.preventDefault();
         void send();
-      } }, /* @__PURE__ */ h("label", { className: "mp-sr-only", htmlFor: "mp-agent-prompt" }, "Message the agent working on ", deck.name), /* @__PURE__ */ h("textarea", { id: "mp-agent-prompt", "aria-label": `Ask the agent about ${deck.name}`, rows: 3, value: draft, disabled: !chats.available || warming || Boolean(session?.running), onChange: (event) => setDraft(event.target.value), onKeyDown: (event) => {
+      } }, /* @__PURE__ */ h("label", { className: "mp-sr-only", htmlFor: "mp-agent-prompt" }, "Message the agent working on ", deck.name), /* @__PURE__ */ h("textarea", { id: "mp-agent-prompt", "aria-label": `Ask the agent about ${deck.name}`, rows: 3, value: draft, disabled: !chats.available || warming || idle || Boolean(session?.running), onChange: (event) => setDraft(event.target.value), onKeyDown: (event) => {
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
           void send();
         }
-      }, placeholder: warming ? labels.warming || "Reading AGENTS.md and preparing the agent\u2026" : session?.running ? "The agent is working. You can switch to another deck and start a parallel task." : "Ask the agent about this deck\u2026" }), error && /* @__PURE__ */ h("div", { className: "mp-chat-error", role: "alert" }, error), /* @__PURE__ */ h("div", { className: "mp-chat-actions" }, session?.running ? /* @__PURE__ */ h("button", { type: "button", className: "mp-chat-stop", onClick: () => {
+      }, placeholder: idle ? t ? t("agentIdlePlaceholder") : "Start the deck agent first\u2026" : warming ? labels.warming || "Reading AGENTS.md and preparing the agent\u2026" : session?.running ? "The agent is working. You can switch to another deck and start a parallel task." : "Ask the agent about this deck\u2026" }), error && /* @__PURE__ */ h("div", { className: "mp-chat-error", role: "alert" }, error), /* @__PURE__ */ h("div", { className: "mp-chat-actions" }, session?.running ? /* @__PURE__ */ h("button", { type: "button", className: "mp-chat-stop", onClick: () => {
         void onCancel(deck.path).catch((cause) => setError(cause.message));
-      } }, "Stop this agent") : /* @__PURE__ */ h("button", { type: "submit", className: "mp-chat-send", disabled: !draft.trim() || !chats.available || warming || sending }, sending ? "Sending\u2026" : "Send to agent"), model?.current ? /* @__PURE__ */ h("span", { className: "mp-chat-model", title: "Using the model chosen for this DSH conversation" }, model.current.model) : null, /* @__PURE__ */ h("span", { className: "mp-chat-shortcut" }, "Enter to send \xB7 Shift+Enter for a new line"))));
+      } }, "Stop this agent") : /* @__PURE__ */ h("button", { type: "submit", className: "mp-chat-send", disabled: !draft.trim() || !chats.available || warming || idle || sending }, sending ? "Sending\u2026" : "Send to agent"), model?.current ? /* @__PURE__ */ h("span", { className: "mp-chat-model", title: "Using the model chosen for this DSH conversation" }, model.current.model) : null, /* @__PURE__ */ h("span", { className: "mp-chat-shortcut" }, "Enter to send \xB7 Shift+Enter for a new line"))));
+    }
+    function ChatSetupBar({
+      t,
+      guidanceState,
+      activePreset,
+      staleGuidance,
+      onFreshChat,
+      strictGuidance,
+      onStrictGuidanceChange,
+      deck,
+      canReference,
+      onReference,
+      checksDeckPath
+    }) {
+      const [referenceError, setReferenceError] = (0, import_react.useState)("");
+      (0, import_react.useEffect)(() => {
+        setReferenceError("");
+      }, [deck?.path]);
+      const guidance = guidanceState?.guidance ?? null;
+      const files = guidance?.files ?? [];
+      const label = guidanceState?.status === "error" ? t("guidanceUnavailable") : !guidance ? t("guidanceChecking") : files.length ? `${files.map((file) => file.name).join(", ")} \xB7 ${formatGuidanceBytes(guidance.totalBytes)}` : t("guidanceMissing");
+      async function addReference() {
+        setReferenceError("");
+        const text = deck?.relativePath ? `Deck: \`${String(deck.relativePath).replace(/`/g, "")}\`` : "";
+        let added = false;
+        try {
+          added = await onReference?.(text);
+        } catch {
+          added = false;
+        }
+        if (!added) setReferenceError(t("referenceDeckFailed"));
+      }
+      return /* @__PURE__ */ h("div", { className: "mp-chat-setup" }, /* @__PURE__ */ h("details", { className: "mp-chat-guide", "data-guidance-state": guidanceState?.status || "idle" }, /* @__PURE__ */ h("summary", { title: guidance?.projectRoot ? `${t("guidanceRoot")}: ${guidance.projectRoot}` : "" }, /* @__PURE__ */ h("span", { className: `mp-chat-guide-dot ${files.length ? "is-ok" : "is-none"}`, "aria-hidden": "true" }), /* @__PURE__ */ h("span", { className: "mp-chat-guide-label" }, label)), /* @__PURE__ */ h("div", { className: "mp-chat-guide-body" }, guidanceState?.status === "error" && /* @__PURE__ */ h("p", { className: "mp-chat-guide-warn" }, guidanceState.error), files.length > 0 && /* @__PURE__ */ h("ul", null, files.map((file) => /* @__PURE__ */ h("li", { key: file.path }, /* @__PURE__ */ h("code", null, file.relativePath), /* @__PURE__ */ h("span", null, formatGuidanceBytes(file.bytes))))), files.length > 0 && activePreset?.loadsGuidance !== false && /* @__PURE__ */ h("p", null, t("guidanceDelivery")), files.length > 0 && activePreset?.loadsGuidance === false && /* @__PURE__ */ h("p", { className: "mp-chat-guide-warn" }, t("guidanceModeMissing")), staleGuidance && /* @__PURE__ */ h("p", { className: "mp-chat-guide-warn" }, t("guidanceStale"), " ", /* @__PURE__ */ h("button", { type: "button", className: "mp-chat-inline-action", onClick: onFreshChat }, t("freshChat"))))), activePreset?.loadsGuidance === false && /* @__PURE__ */ h("div", { className: "mp-chat-mode-warning", role: "note" }, t("guidanceModeMissing")), activePreset?.hasFileTools === false && /* @__PURE__ */ h("div", { className: "mp-chat-mode-warning", role: "note" }, t("agentModeNoFileTools")), activePreset?.warning && /* @__PURE__ */ h("div", { className: "mp-chat-mode-warning", role: "note" }, activePreset.warning), /* @__PURE__ */ h("div", { className: "mp-chat-setup-actions" }, activePreset && (activePreset.label || activePreset.id) ? /* @__PURE__ */ h("span", { className: "mp-chat-mode-chip", title: t("agentModeTitle") }, t("agentMode", { mode: activePreset.label || activePreset.id })) : null, canReference && deck ? /* @__PURE__ */ h("button", { type: "button", className: "mp-chat-setup-button", onClick: () => {
+        void addReference();
+      }, title: t("referenceDeckTitle") }, t("referenceDeck")) : null, /* @__PURE__ */ h("label", { className: "mp-chat-setup-toggle", title: t("agentPreReadHint") }, /* @__PURE__ */ h("input", { type: "checkbox", checked: Boolean(strictGuidance), onChange: (event) => onStrictGuidanceChange(event.target.checked) }), " ", t("agentPreRead"))), referenceError && /* @__PURE__ */ h("div", { className: "mp-chat-notice mp-chat-error", role: "alert" }, referenceError), checksDeckPath ? /* @__PURE__ */ h(DeckChecks, { deckPath: checksDeckPath, t }) : null);
+    }
+    function DeckChecks({ deckPath, t }) {
+      const [manifest, setManifest] = (0, import_react.useState)({ status: "loading", configured: false, label: "", checks: [] });
+      const [run, setRun] = (0, import_react.useState)({ status: "idle" });
+      const [open, setOpen] = (0, import_react.useState)(false);
+      (0, import_react.useEffect)(() => {
+        let cancelled = false;
+        setManifest({ status: "loading", configured: false, label: "", checks: [] });
+        setRun({ status: "idle" });
+        setOpen(false);
+        setupRequest("/checks").then((payload) => {
+          if (cancelled) return;
+          setManifest({ status: "ready", configured: Boolean(payload.configured), label: payload.label || "", checks: payload.checks ?? [] });
+        }).catch(() => {
+          if (!cancelled) setManifest({ status: "error", configured: false, label: "", checks: [] });
+        });
+        return () => {
+          cancelled = true;
+        };
+      }, [deckPath]);
+      async function runChecks() {
+        setOpen(true);
+        setRun({ status: "running" });
+        try {
+          const payload = await setupRequest("/checks", { method: "POST", body: { path: deckPath } });
+          setRun({ status: "done", passed: Boolean(payload.passed), results: payload.results ?? [] });
+        } catch (error) {
+          setRun({ status: "error", message: error?.message || String(error) });
+        }
+      }
+      if (manifest.status !== "ready" || !manifest.configured) return null;
+      const failed = run.status === "done" ? run.results.filter((result) => !result.ok) : [];
+      return /* @__PURE__ */ h("details", { className: "mp-chat-checks", open, onToggle: (event) => setOpen(event.currentTarget.open) }, /* @__PURE__ */ h("summary", null, manifest.label || t("checksHeading"), " ", /* @__PURE__ */ h("span", { className: "mp-chat-checks-count" }, manifest.checks.length)), /* @__PURE__ */ h("div", { className: "mp-chat-checks-body" }, /* @__PURE__ */ h("button", { type: "button", className: "mp-chat-setup-button", disabled: run.status === "running", onClick: () => {
+        void runChecks();
+      } }, run.status === "running" ? t("checksRunning") : t("checksRun")), run.status === "done" && /* @__PURE__ */ h("div", { className: `mp-checks-summary ${run.passed ? "is-ok" : "is-fail"}`, role: "status" }, run.passed ? t("checksPassed") : t("checksFailed", { count: failed.length })), run.status === "error" && /* @__PURE__ */ h("div", { className: "mp-chat-guide-warn", role: "alert" }, t("checksError", { message: run.message })), run.status === "done" && /* @__PURE__ */ h("ul", { className: "mp-checks-list" }, run.results.map((result) => /* @__PURE__ */ h("li", { key: result.id, className: result.ok ? "is-ok" : "is-fail" }, /* @__PURE__ */ h("div", { className: "mp-checks-row" }, /* @__PURE__ */ h("span", null, result.label), /* @__PURE__ */ h("span", null, result.ok ? t("checkPassed") : result.timedOut ? t("checkTimedOut") : t("checkFailed"))), !result.ok && (result.error || result.stdout || result.stderr) && /* @__PURE__ */ h("details", null, /* @__PURE__ */ h("summary", null, t("checksOutput")), /* @__PURE__ */ h("pre", null, [result.error, result.stdout, result.stderr].filter(Boolean).join("\n"))))))));
     }
 
     // src/native-conversation.jsx
@@ -3870,20 +4224,43 @@ window.__ModuleLoader__.load({
         return () => observer.disconnect();
       }, []);
       const nativeChat = typeof SessionProvider === "function" && typeof renderSlot === "function";
+      const [strictGuidance, setStrictGuidance] = useStrictGuidancePreference();
+      const guidanceState = useWorkspaceGuidance(deck?.workspaceId ?? projectFiles.workspace?.id ?? null);
       const warmingLabels = {
-        warming: t("agentWarming"),
-        preparing: t("agentPreparing"),
+        warming: strictGuidance ? t("agentWarming") : t("agentStarting"),
+        preparing: strictGuidance ? t("agentPreparing") : t("agentStarting"),
         failed: t("agentWarmupFailed"),
         retry: t("retry")
       };
-      const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels);
+      const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance);
       const newDeckAgent = useDraftChat(
         chatBridge,
         projectFiles.workspace?.id,
         newDeckOpen,
         "",
-        { failed: warmingLabels.failed }
+        { failed: warmingLabels.failed },
+        strictGuidance
       );
+      const [sessionGuidanceHashes, setSessionGuidanceHashes] = (0, import_react6.useState)({});
+      const guidanceHash = guidanceState.guidance?.hash || "";
+      (0, import_react6.useEffect)(() => {
+        if (!guidanceHash) return;
+        const ids = [chats.active?.sessionId, newDeckAgent.sessionId].filter((id) => typeof id === "string" && id);
+        if (ids.length === 0) return;
+        setSessionGuidanceHashes((previous) => {
+          let changed = false;
+          const next = { ...previous };
+          for (const id of ids) {
+            if (!(id in next)) {
+              next[id] = guidanceHash;
+              changed = true;
+            }
+          }
+          return changed ? next : previous;
+        });
+      }, [guidanceHash, chats.active?.sessionId, newDeckAgent.sessionId]);
+      const activeGuidanceBaseline = chats.active?.sessionId ? sessionGuidanceHashes[chats.active.sessionId] : "";
+      const staleGuidance = Boolean(guidanceHash && activeGuidanceBaseline && activeGuidanceBaseline !== guidanceHash);
       const schedulePersist = (0, import_react6.useCallback)(() => {
         window.clearTimeout(persistTimerRef.current);
         persistTimerRef.current = window.setTimeout(persistStore, 180);
@@ -4136,7 +4513,7 @@ window.__ModuleLoader__.load({
         if (!created) return;
         if (newDeckAutoOpenedRef.current === created.path) return;
         newDeckAutoOpenedRef.current = created.path;
-        adoptDeckSession(created.path, newDeckAgent.sessionId, created);
+        adoptDeckSession(created.path, newDeckAgent.sessionId, created, newDeckAgent.preset);
         setNewDeckCreated((previous) => previous?.path === created.path ? previous : created);
         void openCreatedNewDeckRef.current?.(created);
       }, [newDeckOpen, newDeckAgent.ready, newDeckAgent.sessionId, newDeckWorkspaceId, decks, adoptDeckSession]);
@@ -4878,7 +5255,7 @@ window.__ModuleLoader__.load({
       async function openCreatedNewDeck(createdOverride = null) {
         const created = createdOverride ?? newDeckCreated;
         if (!created) return;
-        if (newDeckAgent.sessionId) chats.adoptSession(created.path, newDeckAgent.sessionId, created);
+        if (newDeckAgent.sessionId) chats.adoptSession(created.path, newDeckAgent.sessionId, created, newDeckAgent.preset);
         await openDeckRef.current?.(created.path);
         if (deckRef.current?.path !== created.path) return;
         setNewDeckOpen(false);
@@ -5516,6 +5893,24 @@ window.__ModuleLoader__.load({
       }
       const recent = Array.isArray(storeRef.current.recent) ? storeRef.current.recent : [];
       const emptyHome = decksLoaded && !decksError && decks.length === 0;
+      const chatSetupBar = deck ? /* @__PURE__ */ (0, import_react6.createElement)(
+        ChatSetupBar,
+        {
+          t,
+          guidanceState,
+          activePreset: chats.active?.preset ?? null,
+          staleGuidance,
+          onFreshChat: () => {
+            if (deck.path) void chats.retry(deck.path);
+          },
+          strictGuidance,
+          onStrictGuidanceChange: setStrictGuidance,
+          deck,
+          canReference: chats.canReference,
+          onReference: (text) => chats.addDeckReference(deck.path, text),
+          checksDeckPath: deck.path
+        }
+      ) : null;
       let content;
       if (!home) {
         content = /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-home-page", "data-home-state": "blank" }, /* @__PURE__ */ (0, import_react6.createElement)(
@@ -5693,9 +6088,11 @@ window.__ModuleLoader__.load({
             srcDoc: pendingHtml.html,
             onLoad: () => handlePendingPreviewLoad(pendingHtml.id)
           }
-        )), rendering && renderedHtml !== null && !renderError && /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-render-badge", role: "status", "aria-live": "polite" }, /* @__PURE__ */ (0, import_react6.createElement)(Spin, null), /* @__PURE__ */ (0, import_react6.createElement)("span", null, t("updatingPreview"))))), deck && /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-workbench-side is-chat" }, nativeChat ? /* @__PURE__ */ (0, import_react6.createElement)("section", { className: "mp-pane mp-chat-pane", "aria-label": "Deck agent chat" }, /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-pane-head" }, /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-pane-title" }, /* @__PURE__ */ (0, import_react6.createElement)("span", { className: "mp-chat-mark", "aria-hidden": "true" }, "\u2726"), " Agent chat"), /* @__PURE__ */ (0, import_react6.createElement)("span", { className: `mp-agent-state ${chats.active?.running ? "is-running" : ""}`, "aria-live": "polite" }, chats.active?.running ? "Working" : chats.active?.ready ? "Ready" : chats.active?.warming ? t("agentPreparing") : chats.active?.state === "error" ? "Unavailable" : "Starting\u2026")), /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-chat-context", title: deck.path }, `Talking to the agent about ${deck.name}`, Object.values(chats.sessions).filter((entry) => entry?.running).length > 1 ? ` \xB7 ${Object.values(chats.sessions).filter((entry) => entry?.running).length} agents working` : ""), chats.active?.reference ? /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-chat-native" }, /* @__PURE__ */ (0, import_react6.createElement)(SessionProvider, { session: chats.active.reference }, renderSlot("marp-preview.chat", {}))) : /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-chat-native-state", role: "status" }, chats.active?.error ? /* @__PURE__ */ (0, import_react6.createElement)(import_react6.Fragment, null, /* @__PURE__ */ (0, import_react6.createElement)("span", null, `The deck agent could not start: ${chats.active.error}`), /* @__PURE__ */ (0, import_react6.createElement)("button", { type: "button", className: "mp-quiet-button", onClick: () => {
+        )), rendering && renderedHtml !== null && !renderError && /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-render-badge", role: "status", "aria-live": "polite" }, /* @__PURE__ */ (0, import_react6.createElement)(Spin, null), /* @__PURE__ */ (0, import_react6.createElement)("span", null, t("updatingPreview"))))), deck && /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-workbench-side is-chat" }, nativeChat ? /* @__PURE__ */ (0, import_react6.createElement)("section", { className: "mp-pane mp-chat-pane", "aria-label": "Deck agent chat" }, /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-pane-head" }, /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-pane-title" }, /* @__PURE__ */ (0, import_react6.createElement)("span", { className: "mp-chat-mark", "aria-hidden": "true" }, "\u2726"), " Agent chat"), /* @__PURE__ */ (0, import_react6.createElement)("span", { className: `mp-agent-state ${chats.active?.running ? "is-running" : ""}`, "aria-live": "polite" }, chats.active?.running ? "Working" : chats.active?.ready ? "Ready" : chats.active?.state === "idle" ? t("agentIdle") : chats.active?.warming ? t("agentPreparing") : chats.active?.state === "error" ? "Unavailable" : t("agentStarting"))), /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-chat-context", title: deck.path }, `Talking to the agent about ${deck.name}`, Object.values(chats.sessions).filter((entry) => entry?.running).length > 1 ? ` \xB7 ${Object.values(chats.sessions).filter((entry) => entry?.running).length} agents working` : ""), chatSetupBar, chats.active?.reference ? /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-chat-native" }, /* @__PURE__ */ (0, import_react6.createElement)(SessionProvider, { session: chats.active.reference }, renderSlot("marp-preview.chat", {}))) : /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-chat-native-state", role: "status" }, chats.active?.error ? /* @__PURE__ */ (0, import_react6.createElement)(import_react6.Fragment, null, /* @__PURE__ */ (0, import_react6.createElement)("span", null, `The deck agent could not start: ${chats.active.error}`), /* @__PURE__ */ (0, import_react6.createElement)("button", { type: "button", className: "mp-quiet-button", onClick: () => {
           void chats.retry(deck.path);
-        } }, t("retry"))) : chats.active?.warming ? t("agentWarming") : "Starting the deck agent\u2026")) : /* @__PURE__ */ (0, import_react6.createElement)(AgentChat, { chats, deck, engine: chats.engine, onCancel: chats.cancel, onPrompt: chats.prompt, labels: warmingLabels }))));
+        } }, t("retry"))) : chats.active?.state === "idle" ? /* @__PURE__ */ (0, import_react6.createElement)(import_react6.Fragment, null, /* @__PURE__ */ (0, import_react6.createElement)("strong", null, t("agentIdleTitle")), /* @__PURE__ */ (0, import_react6.createElement)("span", null, t("agentIdleHint")), /* @__PURE__ */ (0, import_react6.createElement)("button", { type: "button", className: "mp-primary-button", onClick: () => {
+          void chats.start(deck.path);
+        } }, t("startDeckChat"))) : chats.active?.warming ? t("agentWarming") : t("agentStarting"))) : /* @__PURE__ */ (0, import_react6.createElement)(AgentChat, { chats, deck, engine: chats.engine, onCancel: chats.cancel, onPrompt: chats.prompt, labels: warmingLabels, t, onStart: chats.start, meta: chatSetupBar }))));
       }
       return /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-root", ref: rootRef, "data-deck-path": deck?.path ?? void 0, "data-home-id": home?.id ?? void 0, "data-home-state": home ? "selected" : "blank" }, /* @__PURE__ */ (0, import_react6.createElement)("style", null, styles), /* @__PURE__ */ (0, import_react6.createElement)("header", { className: "mp-topbar", ref: headerRef }, /* @__PURE__ */ (0, import_react6.createElement)("div", { className: "mp-brand" }, /* @__PURE__ */ (0, import_react6.createElement)("span", { className: "mp-brand-mark" }, /* @__PURE__ */ (0, import_react6.createElement)(MarpGlyph, { size: 19 })), /* @__PURE__ */ (0, import_react6.createElement)("span", { className: "mp-brand-title" }, t("panelTitle"))), home && /* @__PURE__ */ (0, import_react6.createElement)(import_react6.Fragment, null, /* @__PURE__ */ (0, import_react6.createElement)("span", { className: "mp-vsep", "aria-hidden": "true" }), /* @__PURE__ */ (0, import_react6.createElement)(
         "button",
@@ -5934,7 +6331,7 @@ window.__ModuleLoader__.load({
     function MarpPanelIcon({ size = 16 }) {
       return /* @__PURE__ */ (0, import_react6.createElement)("span", { style: { display: "inline-grid", placeItems: "center", width: size, height: size } }, /* @__PURE__ */ (0, import_react6.createElement)(MarpGlyph, { size }));
     }
-    var inject = ["slots", "locale", "sessions", "remote", "remote.session", "modelDirectories", "conversation", "uiWorkspace"];
+    var inject = ["slots", "locale", "sessions", "remote", "remote.session", "remote.agentPresets", "modelDirectories", "conversation", "uiWorkspace"];
     function apply(ctx) {
       ctx.effect(
         () => ctx.locale.register(NS, { en, zh }),

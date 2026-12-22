@@ -1,6 +1,159 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 const h = React.createElement
 const SESSION_WARMUP_ENDPOINT = '/api/marp-preview/session-warmup'
+const SETUP_API_BASE = '/api/marp-preview'
+const DECK_AGENT_PRESET = 'standard'
+const STRICT_GUIDANCE_KEY = 'dsh.marp-live-preview.strict-guidance'
+
+/** Fetch a small read-only setup resource from the plugin Host. */
+async function setupRequest(path, { method = 'GET', body } = {}) {
+  const headers = body === undefined ? undefined : { 'Content-Type': 'application/json' }
+  let response
+  try {
+    response = await fetch(`${SETUP_API_BASE}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+  } catch {
+    throw new Error('Could not reach the Marp preview service.')
+  }
+  let payload = {}
+  try { payload = await response.json() } catch { /* a plain status still gives a useful error */ }
+  if (!response.ok || payload?.ok !== true) {
+    throw new Error(payload?.message || `Request failed (${response.status}).`)
+  }
+  return payload
+}
+
+/** Persisted, per-browser opt-in for the slow pre-read readiness turn. */
+export function useStrictGuidancePreference() {
+  const [strict, setStrict] = useState(() => {
+    try { return localStorage.getItem(STRICT_GUIDANCE_KEY) === '1' } catch { return false }
+  })
+  const update = useCallback((value) => {
+    setStrict(Boolean(value))
+    try { localStorage.setItem(STRICT_GUIDANCE_KEY, value ? '1' : '0') } catch { /* storage may be unavailable */ }
+  }, [])
+  return [strict, update]
+}
+
+/**
+ * Read the workspace's instruction-file probe. The Host only reads files;
+ * DSH's own agent-instructions loader still owns delivery to the model.
+ */
+export function useWorkspaceGuidance(workspaceId) {
+  const [state, setState] = useState({ status: 'idle', guidance: null, error: '' })
+  useEffect(() => {
+    if (!workspaceId) {
+      setState({ status: 'idle', guidance: null, error: '' })
+      return undefined
+    }
+    let cancelled = false
+    setState({ status: 'loading', guidance: null, error: '' })
+    const load = async () => {
+      try {
+        const payload = await setupRequest('/guidance')
+        if (cancelled) return
+        setState((previous) => {
+          if (previous.status === 'ready' && JSON.stringify(previous.guidance) === JSON.stringify(payload.guidance ?? null)) return previous
+          return { status: 'ready', guidance: payload.guidance ?? null, error: '' }
+        })
+      } catch (error) {
+        if (cancelled) return
+        setState((previous) => previous.status === 'ready'
+          ? previous
+          : { status: 'error', guidance: null, error: error?.message || String(error) })
+      }
+    }
+    void load()
+    const timer = window.setInterval(load, 5000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [workspaceId])
+  return state
+}
+
+function formatGuidanceBytes(bytes) {
+  if (!Number.isFinite(bytes)) return ''
+  if (bytes < 1024) return `${bytes} B`
+  return `${(bytes / 1024).toFixed(1)} KB`
+}
+
+/**
+ * Choose the preset a new deck chat is created under. Deck chats pin the
+ * shipped Standard preset instead of inheriting whatever new-task default is
+ * current (for example Creator, or a chat-only mode with no file tools).
+ * Reading the declaration lets the panel tell the user when a fallback mode
+ * cannot supply file tools or workspace instructions.
+ */
+async function resolveDeckPreset(remotes) {
+  const requested = DECK_AGENT_PRESET
+  if (!remotes?.agentPresets?.list) return { id: requested, requested, checked: false, fallback: false }
+  try {
+    const listed = await remotes.agentPresets.list()
+    if (listed?.ok === false) throw new Error(listed.error?.message || 'preset roster unavailable')
+    const rows = listed?.value?.presets ?? listed?.presets ?? []
+    const standard = rows.find((row) => row.id === requested && !row.broken)
+    const chosen = standard ?? rows.find((row) => row.isDefault && !row.broken) ?? rows.find((row) => !row.broken)
+    if (!chosen) {
+      return { id: requested, requested, checked: true, fallback: false, warning: 'No usable agent mode was found; using the DSH default.' }
+    }
+    let loadsGuidance = null
+    let hasFileTools = null
+    try {
+      const read = typeof remotes.agentPresets.read === 'function' ? await remotes.agentPresets.read(chosen.id) : null
+      if (read?.ok === true) {
+        const content = read.value?.content ?? read.content ?? ''
+        loadsGuidance = content.includes('@deepseek-ai/dsh-agent-instructions')
+        hasFileTools = content.includes('@deepseek-ai/dsh-tool-fs') &&
+          (content.includes('@deepseek-ai/dsh-tool-pwsh') || content.includes('@deepseek-ai/dsh-tool-bash'))
+      }
+    } catch { /* the capability labels are optional */ }
+    return {
+      id: chosen.id,
+      requested,
+      checked: true,
+      fallback: chosen.id !== requested,
+      label: chosen.name || chosen.id,
+      loadsGuidance,
+      hasFileTools,
+      warning: chosen.id !== requested ? `Standard mode is unavailable; using ${chosen.name || chosen.id}.` : '',
+    }
+  } catch (error) {
+    return { id: requested, requested, checked: false, fallback: false, warning: `Could not check agent modes: ${error?.message || error}` }
+  }
+}
+
+/** Create a Session under the pinned preset, falling back once to the Host default. */
+async function createDeckChatSession(sessions, remotes, workspaceId) {
+  const choice = await resolveDeckPreset(remotes)
+  const request = { workspaceId, sessionId: globalThis.crypto.randomUUID() }
+  if (choice.id) request.agentPreset = choice.id
+  try {
+    const id = await sessions.create(request)
+    return { id, preset: choice }
+  } catch (error) {
+    if (!request.agentPreset) throw error
+    // A custom or stripped installation may not offer Standard. Fall back to
+    // the Host default using a fresh id, and keep the visible warning.
+    const retry = { workspaceId, sessionId: globalThis.crypto.randomUUID() }
+    const id = await sessions.create(retry)
+    return {
+      id,
+      preset: {
+        ...choice,
+        id: undefined,
+        fallback: true,
+        warning: `Standard mode could not be used (${error?.message || 'the preset was refused'}); using the DSH default.`,
+      },
+    }
+  }
+}
 
 /**
  * Ask the Host to run the plugin-owned readiness turn for one fresh Session.
@@ -105,14 +258,17 @@ function receiveMessages(eventSource) {
  * the visible transcript only; the other retainer/session keeps receiving events
  * and running its turn. Unmounting the plugin releases references, not work.
  */
-export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
+export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, strictGuidance = false) {
   const { sessions, remotes, dirs, conversation } = bridge ?? {}
   const [chats, setChats] = useState({})
   const [tick, setTick] = useState(0)
   const attachedRef = useRef(new Map())
   const adoptedSessionRef = useRef(new Map())
+  const adoptedPresetRef = useRef(new Map())
   const labelsRef = useRef(labels)
   labelsRef.current = labels
+  const strictRef = useRef(strictGuidance)
+  strictRef.current = strictGuidance
   const deckRef = useRef(deck)
   deckRef.current = deck
   const ready = Boolean(sessions && remotes?.session)
@@ -137,7 +293,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
       deck: active?.workspaceId ? { path, workspaceId: active.workspaceId, relativePath: active.relativePath } : null,
     }
     attachedRef.current.set(path, chat)
-    setChats((all) => ({ ...all, [path]: { ...all[path], path, state: 'starting', ready: false, warming: true, reference: null, error: '' } }))
+    setChats((all) => ({ ...all, [path]: { ...all[path], path, state: 'starting', ready: false, warming: false, reference: null, error: '' } }))
     chat.promise = (async () => {
       try {
         const workspaceId = chat.deck?.workspaceId
@@ -147,8 +303,14 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
         // Otherwise create a unique session rather than reusing the generic
         // blank session: this is what lets two decks have two active agents.
         const adoptedId = adoptedSessionRef.current.get(path)
-        const id = adoptedId
-          ?? await sessions.create({ workspaceId, sessionId: globalThis.crypto.randomUUID() })
+        let id = adoptedId
+        if (!id) {
+          const created = await createDeckChatSession(sessions, remotes, workspaceId)
+          id = created.id
+          chat.presetChoice = created.preset
+        } else {
+          chat.presetChoice = adoptedPresetRef.current.get(path) ?? null
+        }
         if (attachedRef.current.get(path) !== chat) return null
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
         chat.reference = reference
@@ -164,7 +326,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
         // chat; every other deck chat warms its fresh Session here. Keep the
         // Conversation unmounted until the readiness turn has completed, so
         // the composer cannot accept a prompt (or race AGENTS.md).
-        if (!adoptedId) {
+        if (!adoptedId && strictRef.current) {
           const blockReason = labelsRef.current?.preparing || 'Reading AGENTS.md…'
           chat.composerBlocked = setComposerBlock(conversation, id, blockReason)
           setChats((all) => all[path] ? {
@@ -216,6 +378,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
             error: snap.promptError?.error?.message || snap.lastAgentError || snap.openError?.message || '',
             title: conversationTitle(path),
             deck: chat.deck,
+            preset: chat.presetChoice ?? null,
           }
           setChats((all) => {
             const previous = all[path]
@@ -225,7 +388,8 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
             // component actually displays (ready/running/error/…) changed.
             if (previous?.ready === true && previous.sessionId === id && previous.reference === reference && previous.warming === false &&
                 previous.running === next.running && previous.state === next.state && previous.openState === next.openState &&
-                previous.error === next.error && previous.title === next.title && previous.deck === next.deck) return all
+                previous.error === next.error && previous.title === next.title && previous.deck === next.deck &&
+                previous.preset === next.preset) return all
             return { ...all, [path]: { ...previous, ...next } }
           })
         }
@@ -278,9 +442,12 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
     return getChat(path)
   }, [conversation, getChat])
 
+  // A deck created by the New deck window hands its already-running Session
+  // to the right-side chat. Show that conversation at once instead of making
+  // the user press Start on a session that already exists.
   useEffect(() => {
     if (!ready || !deckPath) return
-    void getChat(deckPath)
+    if (adoptedSessionRef.current.has(deckPath)) void getChat(deckPath)
   }, [ready, deckPath, getChat])
 
   useEffect(() => () => {
@@ -294,7 +461,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
     attachedRef.current.clear()
   }, [conversation])
 
-  const active = deckPath ? chats[deckPath] ?? { path: deckPath, ready: false } : null
+  const active = deckPath ? chats[deckPath] ?? { path: deckPath, ready: false, state: 'idle', warming: false } : null
   const engine = useMemo(() => {
     const chat = deckPath ? attachedRef.current.get(deckPath) : null
     return chat?.session && !nativeChat ? {
@@ -315,9 +482,30 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
     return chat?.ready ? chat : null
   }, [getChat])
 
-  const adoptSession = useCallback((path, sessionId, deckInfo) => {
+  /** Create the deck's session lazily — only when the user actually starts a chat. */
+  const start = useCallback((path) => (path ? getChat(path) : null), [getChat])
+
+  /**
+   * Append the deck reference to the native composer draft. This is ordinary,
+   * visible, editable user text; the plugin injects no hidden prompt context.
+   */
+  const addDeckReference = useCallback(async (path, text) => {
+    if (!path || !text) return false
+    try {
+      const chat = await ensure(path)
+      const binding = chat?.reference?.binding
+      const input = conversation?.input
+      if (!binding || !input || typeof input.requestDraftInitialization !== 'function') return false
+      return input.requestDraftInitialization(binding, { prompt: text, whenDraftExists: 'append' }) === 'applied'
+    } catch {
+      return false
+    }
+  }, [ensure, conversation])
+
+  const adoptSession = useCallback((path, sessionId, deckInfo, preset = null) => {
     if (typeof path === 'string' && path && typeof sessionId === 'string' && sessionId) {
       adoptedSessionRef.current.set(path, sessionId)
+      if (preset) adoptedPresetRef.current.set(path, preset)
     }
   }, [])
 
@@ -361,6 +549,9 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
     prompt,
     cancel,
     ensure,
+    start,
+    addDeckReference,
+    canReference: typeof conversation?.input?.requestDraftInitialization === 'function',
     adoptSession,
     dismissError,
     retry,
@@ -379,16 +570,18 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
  * A newly created deck can adopt this session ID through useDeckChats() so
  * the right-hand deck chat continues the same conversation.
  */
-export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', labels = {}) {
-  const { sessions, conversation } = bridge ?? {}
+export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', labels = {}, strictGuidance = false) {
+  const { sessions, remotes, conversation } = bridge ?? {}
   const promptRef = useRef(initialPrompt)
   promptRef.current = initialPrompt
   const labelsRef = useRef(labels)
   labelsRef.current = labels
+  const strictRef = useRef(strictGuidance)
+  strictRef.current = strictGuidance
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({
     ready: false, warming: false, state: 'idle', running: false, sessionId: null, reference: null,
-    workspaceId: null, error: '', settled: 0,
+    workspaceId: null, error: '', settled: 0, preset: null,
   })
   const draftRef = useRef(null)
 
@@ -397,14 +590,14 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
     if (!sessions) {
       setState({
         ready: false, warming: false, state: 'error', running: false, sessionId: null, reference: null,
-        workspaceId: workspaceId ?? null, error: 'The DSH chat service is not available in this profile.', settled: 0,
+        workspaceId: workspaceId ?? null, error: 'The DSH chat service is not available in this profile.', settled: 0, preset: null,
       })
       return undefined
     }
     if (!workspaceId) {
       setState({
         ready: false, warming: false, state: 'starting', running: false, sessionId: null, reference: null,
-        workspaceId: null, error: '', settled: 0,
+        workspaceId: null, error: '', settled: 0, preset: null,
       })
       return undefined
     }
@@ -416,14 +609,16 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
     draftRef.current = draft
     setState({
       ready: false, warming: false, state: 'starting', running: false, sessionId: null, reference: null,
-      workspaceId, error: '', settled: 0,
+      workspaceId, error: '', settled: 0, preset: null,
     })
     void (async () => {
       try {
-        const id = await sessions.create({ workspaceId, sessionId: globalThis.crypto.randomUUID() })
+        const created = await createDeckChatSession(sessions, remotes, workspaceId)
+        const id = created.id
         if (disposed || draftRef.current !== draft) return
+        draft.preset = created.preset
         draft.sessionId = id
-        setState((previous) => ({ ...previous, sessionId: id, state: 'warming', warming: true, error: '' }))
+        setState((previous) => ({ ...previous, sessionId: id, state: 'starting', warming: false, preset: created.preset, error: '' }))
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
         draft.reference = reference
         await reference.ready
@@ -431,31 +626,32 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
           reference.release()
           return
         }
-        // Keep the composer inert until the agent has received AGENTS.md and
-        // finished its readiness turn. The native Conversation can stay mounted
-        // with DSH's composer block so progress and any tool approvals remain
-        // visible; without the block API the reference stays withheld instead.
-        draft.composerBlocked = setComposerBlock(conversation, id, labelsRef.current?.preparing || 'Reading AGENTS.md…')
-        setState((previous) => ({
-          ...previous, sessionId: id, state: 'warming', warming: true, error: '',
-          reference: draft.composerBlocked ? reference : null,
-        }))
-        try {
-          await prepareAgentForInput(id, labelsRef.current?.failed)
-        } catch (error) {
+        if (strictRef.current) {
+          // Opt-in slow path: a full model turn pre-reads the guidance before
+          // the composer is exposed. Off by default; DSH's native instruction
+          // loader supplies AGENTS.md to the first request in Standard mode.
+          draft.composerBlocked = setComposerBlock(conversation, id, labelsRef.current?.preparing || 'Reading AGENTS.md…')
+          setState((previous) => ({
+            ...previous, sessionId: id, state: 'warming', warming: true, error: '',
+            reference: draft.composerBlocked ? reference : null,
+          }))
+          try {
+            await prepareAgentForInput(id, labelsRef.current?.failed)
+          } catch (error) {
+            if (draft.composerBlocked) {
+              setComposerBlock(conversation, id, null)
+              draft.composerBlocked = false
+            }
+            throw error
+          }
           if (draft.composerBlocked) {
             setComposerBlock(conversation, id, null)
             draft.composerBlocked = false
           }
-          throw error
-        }
-        if (draft.composerBlocked) {
-          setComposerBlock(conversation, id, null)
-          draft.composerBlocked = false
-        }
-        if (disposed || draftRef.current !== draft) {
-          reference.release()
-          return
+          if (disposed || draftRef.current !== draft) {
+            reference.release()
+            return
+          }
         }
         const session = reference.binding.session
         draft.session = session
@@ -483,11 +679,12 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
             workspaceId,
             error: snap.promptError?.error?.message || snap.lastAgentError || snap.openError?.message || '',
             settled: draft.settleCount,
+            preset: draft.preset ?? null,
           }
           setState((previous) => previous.ready === true && previous.sessionId === id && previous.reference === reference &&
             previous.warming === false &&
             previous.running === next.running && previous.error === next.error && previous.settled === next.settled &&
-            previous.workspaceId === next.workspaceId ? previous : next)
+            previous.workspaceId === next.workspaceId && previous.preset === next.preset ? previous : next)
         }
         draft.sync = sync
         draft.dispose = session.subscribe(sync)
@@ -505,7 +702,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
         draft.reference = null
         setState({
           ready: false, warming: false, state: 'error', running: false, sessionId: null, reference: null,
-          workspaceId, error: error?.message || String(error), settled: 0,
+          workspaceId, error: error?.message || String(error), settled: 0, preset: null,
         })
       }
     })()
@@ -537,7 +734,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
     try { draft?.reference?.release?.() } catch { /* already released */ }
     setState({
       ready: false, warming: false, state: 'idle', running: false, sessionId: null, reference: null,
-      workspaceId: null, error: '', settled: 0,
+      workspaceId: null, error: '', settled: 0, preset: null,
     })
   }, [conversation])
 
@@ -552,14 +749,15 @@ function ChatMessage({ message }) {
   </article>
 }
 
-export function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {} }) {
+export function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {}, t, onStart, meta = null }) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [follow, setFollow] = useState(true)
   const scroller = useRef(null)
   const session = chats.sessions[deck?.path] ?? chats.active
-  const warming = !session?.ready || Boolean(session?.warming)
+  const idle = Boolean(deck) && (!session || session.state === 'idle')
+  const warming = Boolean(deck) && !idle && (!session?.ready || Boolean(session?.warming))
   const messages = engine.messages ?? []
   const model = engine.model
   const runningAgents = Object.values(chats.sessions).filter((item) => item?.running).length
@@ -567,7 +765,7 @@ export function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {}
   useEffect(() => { setError('') }, [deck?.path])
   const send = async () => {
     const text = draft.trim()
-    if (!text || !deck || sending || warming || session?.running) return
+    if (!text || !deck || sending || warming || idle || session?.running) return
     setError('')
     setSending(true)
     try { await onPrompt(deck.path, text); setDraft('') }
@@ -577,29 +775,169 @@ export function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {}
   return <section className="mp-pane mp-chat-pane" aria-label="Deck agent chat">
     <div className="mp-pane-head">
       <div className="mp-pane-title"><span className="mp-chat-mark" aria-hidden="true">✦</span> Agent chat</div>
-      <span className={`mp-agent-state ${session?.running ? 'is-running' : ''}`} aria-live="polite">{session?.running ? 'Working' : session?.ready ? 'Ready' : warming ? (labels.preparing || 'Preparing…') : session?.state === 'error' ? 'Unavailable' : 'New chat'}</span>
+      <span className={`mp-agent-state ${session?.running ? 'is-running' : ''}`} aria-live="polite">{session?.running ? 'Working' : session?.ready ? 'Ready' : idle ? (t ? t('agentIdle') : 'Not started') : warming ? (labels.preparing || 'Preparing…') : session?.state === 'error' ? 'Unavailable' : 'New chat'}</span>
     </div>
     <div className="mp-chat-context" title={deck?.path}>{deck ? `Talking to the agent about ${deck.name}` : 'Open a deck to start a focused agent conversation'}{runningAgents > 1 ? ` · ${runningAgents} agents working` : ''}</div>
+    {meta}
     {!chats.available && <div className="mp-chat-notice">The DSH chat service is not loaded in this profile.</div>}
     {!deck && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Pick a deck to start</strong><span>Each deck keeps its own conversation. Agents on other decks keep running when you switch.</span></div>}
     {deck && <div className="mp-chat-transcript" ref={scroller} tabIndex={0} aria-label={`Conversation for ${deck.name}`}>
+      {idle && !session?.error && <div className="mp-chat-empty mp-chat-idle" role="status">
+        <div className="mp-chat-empty-icon">✦</div>
+        <strong>{t ? t('agentIdleTitle') : 'Start the deck agent'}</strong>
+        <span>{t ? t('agentIdleHint') : 'A Standard-mode DSH chat, created only when you ask. No model turn runs until you send a message.'}</span>
+        <button type="button" className="mp-chat-send" onClick={() => { setError(''); onStart?.(deck.path) }}>{t ? t('startDeckChat') : 'Start deck chat'}</button>
+      </div>}
       {warming && !session?.error && <div className="mp-chat-empty mp-chat-warming" role="status"><div className="mp-chat-empty-icon">✦</div><strong>{labels.warming || 'Reading AGENTS.md and preparing the agent…'}</strong><span>The composer unlocks once the agent has read and understood the repository guidance.</span></div>}
-      {messages.length === 0 && !warming && !session?.error && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Ask for a change to {deck.name}</strong><span>For example: “Add a worked example after this slide” or “Improve the spacing on the practice grid.”</span><span>Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.</span></div>}
+      {messages.length === 0 && !warming && !idle && !session?.error && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Ask for a change to {deck.name}</strong><span>For example: “Add a worked example after this slide” or “Improve the spacing on the practice grid.”</span><span>Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.</span></div>}
       {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
       {session?.running && !messages.some((message) => message.streaming) && <div className="mp-chat-thinking" role="status">The agent is thinking or using tools…</div>}
     </div>}
     {session?.error && <div className="mp-chat-notice mp-chat-error" role="alert"><span>{session.error}</span>{!session?.reference && chats.retry && <button type="button" onClick={() => { setError(''); void chats.retry(deck.path) }}>{labels.retry || 'Retry'}</button>}<button type="button" onClick={() => { setError(''); chats.dismissError(deck.path) }}>Dismiss</button></div>}
     {deck && <form className="mp-chat-compose" onSubmit={(event) => { event.preventDefault(); void send() }}>
       <label className="mp-sr-only" htmlFor="mp-agent-prompt">Message the agent working on {deck.name}</label>
-      <textarea id="mp-agent-prompt" aria-label={`Ask the agent about ${deck.name}`} rows={3} value={draft} disabled={!chats.available || warming || Boolean(session?.running)} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+      <textarea id="mp-agent-prompt" aria-label={`Ask the agent about ${deck.name}`} rows={3} value={draft} disabled={!chats.available || warming || idle || Boolean(session?.running)} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() }
-      }} placeholder={warming ? (labels.warming || 'Reading AGENTS.md and preparing the agent…') : session?.running ? 'The agent is working. You can switch to another deck and start a parallel task.' : 'Ask the agent about this deck…'} />
+      }} placeholder={idle ? (t ? t('agentIdlePlaceholder') : 'Start the deck agent first…') : warming ? (labels.warming || 'Reading AGENTS.md and preparing the agent…') : session?.running ? 'The agent is working. You can switch to another deck and start a parallel task.' : 'Ask the agent about this deck…'} />
       {error && <div className="mp-chat-error" role="alert">{error}</div>}
       <div className="mp-chat-actions">
-        {session?.running ? <button type="button" className="mp-chat-stop" onClick={() => { void onCancel(deck.path).catch((cause) => setError(cause.message)) }}>Stop this agent</button> : <button type="submit" className="mp-chat-send" disabled={!draft.trim() || !chats.available || warming || sending}>{sending ? 'Sending…' : 'Send to agent'}</button>}
+        {session?.running ? <button type="button" className="mp-chat-stop" onClick={() => { void onCancel(deck.path).catch((cause) => setError(cause.message)) }}>Stop this agent</button> : <button type="submit" className="mp-chat-send" disabled={!draft.trim() || !chats.available || warming || idle || sending}>{sending ? 'Sending…' : 'Send to agent'}</button>}
         {model?.current ? <span className="mp-chat-model" title="Using the model chosen for this DSH conversation">{model.current.model}</span> : null}
         <span className="mp-chat-shortcut">Enter to send · Shift+Enter for a new line</span>
       </div>
     </form>}
   </section>
+}
+
+/**
+ * Guidance and controls shown just under a deck chat's context line.
+ * The guidance probe is read-only; the repo's AGENTS.md remains the single
+ * source of rules, and the pre-read checkbox is an explicit slow opt-in.
+ */
+export function ChatSetupBar({
+  t, guidanceState, activePreset, staleGuidance, onFreshChat, strictGuidance,
+  onStrictGuidanceChange, deck, canReference, onReference, checksDeckPath,
+}) {
+  const [referenceError, setReferenceError] = useState('')
+  useEffect(() => { setReferenceError('') }, [deck?.path])
+  const guidance = guidanceState?.guidance ?? null
+  const files = guidance?.files ?? []
+  const label = guidanceState?.status === 'error'
+    ? t('guidanceUnavailable')
+    : !guidance
+      ? t('guidanceChecking')
+      : files.length
+        ? `${files.map((file) => file.name).join(', ')} · ${formatGuidanceBytes(guidance.totalBytes)}`
+        : t('guidanceMissing')
+
+  async function addReference() {
+    setReferenceError('')
+    const text = deck?.relativePath
+      ? `Deck: \`${String(deck.relativePath).replace(/`/g, '')}\``
+      : ''
+    let added = false
+    try { added = await onReference?.(text) } catch { added = false }
+    if (!added) setReferenceError(t('referenceDeckFailed'))
+  }
+
+  return <div className="mp-chat-setup">
+    <details className="mp-chat-guide" data-guidance-state={guidanceState?.status || 'idle'}>
+      <summary title={guidance?.projectRoot ? `${t('guidanceRoot')}: ${guidance.projectRoot}` : ''}>
+        <span className={`mp-chat-guide-dot ${files.length ? 'is-ok' : 'is-none'}`} aria-hidden="true" />
+        <span className="mp-chat-guide-label">{label}</span>
+      </summary>
+      <div className="mp-chat-guide-body">
+        {guidanceState?.status === 'error' && <p className="mp-chat-guide-warn">{guidanceState.error}</p>}
+        {files.length > 0 && <ul>
+          {files.map((file) => <li key={file.path}>
+            <code>{file.relativePath}</code>
+            <span>{formatGuidanceBytes(file.bytes)}</span>
+          </li>)}
+        </ul>}
+        {files.length > 0 && activePreset?.loadsGuidance !== false && <p>{t('guidanceDelivery')}</p>}
+        {files.length > 0 && activePreset?.loadsGuidance === false && <p className="mp-chat-guide-warn">{t('guidanceModeMissing')}</p>}
+        {staleGuidance && <p className="mp-chat-guide-warn">
+          {t('guidanceStale')}
+          {' '}
+          <button type="button" className="mp-chat-inline-action" onClick={onFreshChat}>{t('freshChat')}</button>
+        </p>}
+      </div>
+    </details>
+    {activePreset?.loadsGuidance === false && <div className="mp-chat-mode-warning" role="note">{t('guidanceModeMissing')}</div>}
+    {activePreset?.hasFileTools === false && <div className="mp-chat-mode-warning" role="note">{t('agentModeNoFileTools')}</div>}
+    {activePreset?.warning && <div className="mp-chat-mode-warning" role="note">{activePreset.warning}</div>}
+    <div className="mp-chat-setup-actions">
+      {activePreset && (activePreset.label || activePreset.id)
+        ? <span className="mp-chat-mode-chip" title={t('agentModeTitle')}>{t('agentMode', { mode: activePreset.label || activePreset.id })}</span>
+        : null}
+      {canReference && deck
+        ? <button type="button" className="mp-chat-setup-button" onClick={() => { void addReference() }} title={t('referenceDeckTitle')}>{t('referenceDeck')}</button>
+        : null}
+      <label className="mp-chat-setup-toggle" title={t('agentPreReadHint')}>
+        <input type="checkbox" checked={Boolean(strictGuidance)} onChange={(event) => onStrictGuidanceChange(event.target.checked)} />
+        {' '}{t('agentPreRead')}
+      </label>
+    </div>
+    {referenceError && <div className="mp-chat-notice mp-chat-error" role="alert">{referenceError}</div>}
+    {checksDeckPath ? <DeckChecks deckPath={checksDeckPath} t={t} /> : null}
+  </div>
+}
+
+/** Repo-owned validation commands (`.marp/checks.json`) run on demand. */
+export function DeckChecks({ deckPath, t }) {
+  const [manifest, setManifest] = useState({ status: 'loading', configured: false, label: '', checks: [] })
+  const [run, setRun] = useState({ status: 'idle' })
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    setManifest({ status: 'loading', configured: false, label: '', checks: [] })
+    setRun({ status: 'idle' })
+    setOpen(false)
+    setupRequest('/checks').then((payload) => {
+      if (cancelled) return
+      setManifest({ status: 'ready', configured: Boolean(payload.configured), label: payload.label || '', checks: payload.checks ?? [] })
+    }).catch(() => {
+      if (!cancelled) setManifest({ status: 'error', configured: false, label: '', checks: [] })
+    })
+    return () => { cancelled = true }
+  }, [deckPath])
+
+  async function runChecks() {
+    setOpen(true)
+    setRun({ status: 'running' })
+    try {
+      const payload = await setupRequest('/checks', { method: 'POST', body: { path: deckPath } })
+      setRun({ status: 'done', passed: Boolean(payload.passed), results: payload.results ?? [] })
+    } catch (error) {
+      setRun({ status: 'error', message: error?.message || String(error) })
+    }
+  }
+
+  if (manifest.status !== 'ready' || !manifest.configured) return null
+  const failed = run.status === 'done' ? run.results.filter((result) => !result.ok) : []
+  return <details className="mp-chat-checks" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>{manifest.label || t('checksHeading')} <span className="mp-chat-checks-count">{manifest.checks.length}</span></summary>
+    <div className="mp-chat-checks-body">
+      <button type="button" className="mp-chat-setup-button" disabled={run.status === 'running'} onClick={() => { void runChecks() }}>
+        {run.status === 'running' ? t('checksRunning') : t('checksRun')}
+      </button>
+      {run.status === 'done' && <div className={`mp-checks-summary ${run.passed ? 'is-ok' : 'is-fail'}`} role="status">
+        {run.passed ? t('checksPassed') : t('checksFailed', { count: failed.length })}
+      </div>}
+      {run.status === 'error' && <div className="mp-chat-guide-warn" role="alert">{t('checksError', { message: run.message })}</div>}
+      {run.status === 'done' && <ul className="mp-checks-list">
+        {run.results.map((result) => <li key={result.id} className={result.ok ? 'is-ok' : 'is-fail'}>
+          <div className="mp-checks-row">
+            <span>{result.label}</span>
+            <span>{result.ok ? t('checkPassed') : result.timedOut ? t('checkTimedOut') : t('checkFailed')}</span>
+          </div>
+          {!result.ok && (result.error || result.stdout || result.stderr) && <details>
+            <summary>{t('checksOutput')}</summary>
+            <pre>{[result.error, result.stdout, result.stderr].filter(Boolean).join('\n')}</pre>
+          </details>}
+        </li>)}
+      </ul>}
+    </div>
+  </details>
 }

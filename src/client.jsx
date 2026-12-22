@@ -23,7 +23,10 @@ import {
 import { en, NS, zh } from './locales.js'
 import { styles } from './styles.js'
 import { HIGHLIGHT_THEMES, tokenColor, tokenizeMarkdown } from './markdown-highlight.js'
-import { AgentChat, createChatBridge, useDeckChats, useDraftChat } from './agent-chat.jsx'
+import {
+  AgentChat, ChatSetupBar, createChatBridge, useDeckChats, useDraftChat,
+  useStrictGuidancePreference, useWorkspaceGuidance,
+} from './agent-chat.jsx'
 import { DeckConversationHost, NewDeckConversationHost } from './native-conversation.jsx'
 import { GithubIcon, GithubSyncDialog } from './github-panel.jsx'
 import { ExportControl } from './export-menu.jsx'
@@ -1098,20 +1101,43 @@ export function MarpPanel({
     return () => observer.disconnect()
   }, [])
   const nativeChat = typeof SessionProvider === 'function' && typeof renderSlot === 'function'
+  const [strictGuidance, setStrictGuidance] = useStrictGuidancePreference()
+  const guidanceState = useWorkspaceGuidance(deck?.workspaceId ?? projectFiles.workspace?.id ?? null)
   const warmingLabels = {
-    warming: t('agentWarming'),
-    preparing: t('agentPreparing'),
+    warming: strictGuidance ? t('agentWarming') : t('agentStarting'),
+    preparing: strictGuidance ? t('agentPreparing') : t('agentStarting'),
     failed: t('agentWarmupFailed'),
     retry: t('retry'),
   }
-  const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels)
+  const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance)
   const newDeckAgent = useDraftChat(
     chatBridge,
     projectFiles.workspace?.id,
     newDeckOpen,
     '',
     { failed: warmingLabels.failed },
+    strictGuidance,
   )
+  const [sessionGuidanceHashes, setSessionGuidanceHashes] = useState({})
+  const guidanceHash = guidanceState.guidance?.hash || ''
+  useEffect(() => {
+    if (!guidanceHash) return
+    const ids = [chats.active?.sessionId, newDeckAgent.sessionId].filter((id) => typeof id === 'string' && id)
+    if (ids.length === 0) return
+    setSessionGuidanceHashes((previous) => {
+      let changed = false
+      const next = { ...previous }
+      for (const id of ids) {
+        if (!(id in next)) {
+          next[id] = guidanceHash
+          changed = true
+        }
+      }
+      return changed ? next : previous
+    })
+  }, [guidanceHash, chats.active?.sessionId, newDeckAgent.sessionId])
+  const activeGuidanceBaseline = chats.active?.sessionId ? sessionGuidanceHashes[chats.active.sessionId] : ''
+  const staleGuidance = Boolean(guidanceHash && activeGuidanceBaseline && activeGuidanceBaseline !== guidanceHash)
 
   const schedulePersist = useCallback(() => {
     window.clearTimeout(persistTimerRef.current)
@@ -1398,7 +1424,7 @@ export function MarpPanel({
     if (!created) return
     if (newDeckAutoOpenedRef.current === created.path) return
     newDeckAutoOpenedRef.current = created.path
-    adoptDeckSession(created.path, newDeckAgent.sessionId, created)
+    adoptDeckSession(created.path, newDeckAgent.sessionId, created, newDeckAgent.preset)
     setNewDeckCreated((previous) => (previous?.path === created.path ? previous : created))
     void openCreatedNewDeckRef.current?.(created)
   }, [newDeckOpen, newDeckAgent.ready, newDeckAgent.sessionId, newDeckWorkspaceId, decks, adoptDeckSession])
@@ -2218,7 +2244,7 @@ export function MarpPanel({
   async function openCreatedNewDeck(createdOverride = null) {
     const created = createdOverride ?? newDeckCreated
     if (!created) return
-    if (newDeckAgent.sessionId) chats.adoptSession(created.path, newDeckAgent.sessionId, created)
+    if (newDeckAgent.sessionId) chats.adoptSession(created.path, newDeckAgent.sessionId, created, newDeckAgent.preset)
     await openDeckRef.current?.(created.path)
     if (deckRef.current?.path !== created.path) return
     setNewDeckOpen(false)
@@ -2930,6 +2956,22 @@ export function MarpPanel({
   const recent = Array.isArray(storeRef.current.recent) ? storeRef.current.recent : []
   const emptyHome = decksLoaded && !decksError && decks.length === 0
 
+  const chatSetupBar = deck ? (
+    <ChatSetupBar
+      t={t}
+      guidanceState={guidanceState}
+      activePreset={chats.active?.preset ?? null}
+      staleGuidance={staleGuidance}
+      onFreshChat={() => { if (deck.path) void chats.retry(deck.path) }}
+      strictGuidance={strictGuidance}
+      onStrictGuidanceChange={setStrictGuidance}
+      deck={deck}
+      canReference={chats.canReference}
+      onReference={(text) => chats.addDeckReference(deck.path, text)}
+      checksDeckPath={deck.path}
+    />
+  ) : null
+
   let content
   if (!home) {
     content = (
@@ -3340,7 +3382,7 @@ export function MarpPanel({
                 <div className="mp-pane-head">
                   <div className="mp-pane-title"><span className="mp-chat-mark" aria-hidden="true">✦</span> Agent chat</div>
                   <span className={`mp-agent-state ${chats.active?.running ? 'is-running' : ''}`} aria-live="polite">
-                    {chats.active?.running ? 'Working' : chats.active?.ready ? 'Ready' : chats.active?.warming ? t('agentPreparing') : chats.active?.state === 'error' ? 'Unavailable' : 'Starting…'}
+                    {chats.active?.running ? 'Working' : chats.active?.ready ? 'Ready' : chats.active?.state === 'idle' ? t('agentIdle') : chats.active?.warming ? t('agentPreparing') : chats.active?.state === 'error' ? 'Unavailable' : t('agentStarting')}
                   </span>
                 </div>
                 <div className="mp-chat-context" title={deck.path}>
@@ -3349,6 +3391,7 @@ export function MarpPanel({
                     ? ` · ${Object.values(chats.sessions).filter((entry) => entry?.running).length} agents working`
                     : ''}
                 </div>
+                {chatSetupBar}
                 {chats.active?.reference ? (
                   <div className="mp-chat-native">
                     <SessionProvider session={chats.active.reference}>{renderSlot('marp-preview.chat', {})}</SessionProvider>
@@ -3360,12 +3403,18 @@ export function MarpPanel({
                         <span>{`The deck agent could not start: ${chats.active.error}`}</span>
                         <button type="button" className="mp-quiet-button" onClick={() => { void chats.retry(deck.path) }}>{t('retry')}</button>
                       </>
-                    ) : chats.active?.warming ? t('agentWarming') : 'Starting the deck agent…'}
+                    ) : chats.active?.state === 'idle' ? (
+                      <>
+                        <strong>{t('agentIdleTitle')}</strong>
+                        <span>{t('agentIdleHint')}</span>
+                        <button type="button" className="mp-primary-button" onClick={() => { void chats.start(deck.path) }}>{t('startDeckChat')}</button>
+                      </>
+                    ) : chats.active?.warming ? t('agentWarming') : t('agentStarting')}
                   </div>
                 )}
               </section>
             ) : (
-              <AgentChat chats={chats} deck={deck} engine={chats.engine} onCancel={chats.cancel} onPrompt={chats.prompt} labels={warmingLabels} />
+              <AgentChat chats={chats} deck={deck} engine={chats.engine} onCancel={chats.cancel} onPrompt={chats.prompt} labels={warmingLabels} t={t} onStart={chats.start} meta={chatSetupBar} />
             )}
           </div>}
         </div>
@@ -3679,7 +3728,7 @@ function MarpPanelIcon({ size = 16 }) {
 // The panel is a normal Client plugin: its chat services must be declared
 // here before Cordis permits us to read ctx.remote.session / ctx.sessions.
 // Without this declaration the installed Client throws on `remote.session`.
-export const inject = ['slots', 'locale', 'sessions', 'remote', 'remote.session', 'modelDirectories', 'conversation', 'uiWorkspace']
+export const inject = ['slots', 'locale', 'sessions', 'remote', 'remote.session', 'remote.agentPresets', 'modelDirectories', 'conversation', 'uiWorkspace']
 
 /**
  * Client plugin entry.

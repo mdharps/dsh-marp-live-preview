@@ -113,3 +113,63 @@ test('the warmup endpoint runs the readiness turn before the client exposes inpu
   assert.equal(invalid.status, 400)
   assert.equal((await invalid.json()).code, 'invalid_session')
 })
+
+test('GET /guidance probes the selected home read-only and its hash changes with the guidance', async (t) => {
+  const { endpoint, workspace } = await contextHost(t)
+  await fs.mkdir(path.join(workspace, '.git'), { recursive: true })
+  const guidanceFile = path.join(workspace, 'AGENTS.md')
+  await fs.writeFile(guidanceFile, '# Rules\n\nRead the guidance.\n', 'utf8')
+  const first = await (await fetch(`${endpoint}/api/marp-preview/guidance`)).json()
+  assert.equal(first.ok, true)
+  assert.equal(first.workspace.id, 'workspace-a')
+  assert.equal(first.guidance.files.length, 1)
+  assert.equal(first.guidance.files[0].relativePath, 'AGENTS.md')
+  assert.ok(first.guidance.totalBytes > 0)
+  assert.match(first.guidance.hash, /^[0-9a-f]{16}$/)
+
+  await fs.writeFile(guidanceFile, '# Rules\n\nRead the updated guidance.\n', 'utf8')
+  const second = await (await fetch(`${endpoint}/api/marp-preview/guidance`)).json()
+  assert.notEqual(second.guidance.hash, first.guidance.hash)
+  assert.ok(second.guidance.totalBytes > first.guidance.totalBytes)
+
+  const noModify = await (await fetch(`${endpoint}/api/marp-preview/guidance`, { method: 'POST' })).json()
+  assert.equal(noModify.code, 'method_not_allowed')
+})
+
+test('GET/POST /checks reports a repo-declared check and runs it against the named deck', async (t) => {
+  const { endpoint, workspace, deckFile } = await contextHost(t)
+  const before = await (await fetch(`${endpoint}/api/marp-preview/checks`)).json()
+  assert.deepEqual(before, { ok: true, configured: false, label: '', checks: [] })
+
+  await fs.mkdir(path.join(workspace, '.marp'), { recursive: true })
+  await fs.writeFile(path.join(workspace, 'echo-check.mjs'), 'console.log(`checked:${process.argv[2]}`)\n', 'utf8')
+  await fs.writeFile(path.join(workspace, '.marp', 'checks.json'), JSON.stringify({
+    label: 'Context fixture checks',
+    checks: [{ id: 'echo', label: 'Echo the deck', command: process.execPath, args: ['echo-check.mjs', '{deck}'] }],
+  }), 'utf8')
+
+  const manifest = await (await fetch(`${endpoint}/api/marp-preview/checks`)).json()
+  assert.equal(manifest.ok, true)
+  assert.equal(manifest.configured, true)
+  assert.equal(manifest.label, 'Context fixture checks')
+  assert.deepEqual(manifest.checks, [{ id: 'echo', label: 'Echo the deck' }])
+
+  const run = await (await fetch(`${endpoint}/api/marp-preview/checks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: deckFile }),
+  })).json()
+  assert.equal(run.ok, true)
+  assert.equal(run.deck.relativePath, 'lessons/algebra/demo/demo.md')
+  assert.equal(run.passed, true)
+  assert.equal(run.results.length, 1)
+  assert.match(run.results[0].stdout, /checked:/)
+  assert.match(run.results[0].stdout, /demo\.md/)
+
+  const deckOutside = await (await fetch(`${endpoint}/api/marp-preview/checks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: path.join(os.tmpdir(), 'outside.md') }),
+  })).json()
+  assert.equal(deckOutside.ok, false)
+})
