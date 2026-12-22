@@ -4190,11 +4190,19 @@ window.__ModuleLoader__.load({
         const currentRoot = rootRef.current;
         if (!frame || !currentRoot || !frame.contentWindow) return;
         const computed = window.getComputedStyle(currentRoot);
+        const body = document.body;
+        const html = document.documentElement;
+        const dark = body.hasAttribute("data-ds-dark-theme") || body.classList.contains("dark") || html.classList.contains("dark") || html.getAttribute("data-theme") === "dark" || html.getAttribute("data-color-scheme") === "dark";
+        const stage = typeof frame.closest === "function" ? frame.closest(".mp-preview-stage") : null;
+        const stageBackground = stage ? window.getComputedStyle(stage).backgroundColor : "";
+        const background = stageBackground && stageBackground !== "rgba(0, 0, 0, 0)" ? stageBackground : computed.getPropertyValue("--dsw-alias-bg-base").trim();
         frame.contentWindow.postMessage({
           source: "dsh-marp-live-preview",
           type: "configure",
           accent: computed.getPropertyValue("--dsw-alias-brand-primary").trim(),
-          border: computed.getPropertyValue("--dsw-alias-border-l2").trim()
+          border: computed.getPropertyValue("--dsw-alias-border-l2").trim(),
+          background,
+          colorScheme: dark ? "dark" : "light"
         }, "*");
       }, []);
       const updateCursorFromEditor = (0, import_react6.useCallback)((value, offset) => {

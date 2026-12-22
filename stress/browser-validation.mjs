@@ -458,10 +458,13 @@ try {
   })
   // The preview animates from its loading scale to the fitted slide; wait
   // for the large settled slide before recording the default layout.
+  const stageBoxForLayout = await page.locator('.mp-preview-stage').boundingBox()
   let activeSlideBox = null
   for (let attempt = 0; attempt < 30; attempt += 1) {
     activeSlideBox = await page.frameLocator('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)').locator('.marp-slide-shell.is-active').boundingBox()
-    if (activeSlideBox && activeSlideBox.width > 620 && activeSlideBox.height > 350) break
+    const slideCentre = activeSlideBox ? activeSlideBox.x + activeSlideBox.width / 2 : 0
+    const stageCentre = stageBoxForLayout ? stageBoxForLayout.x + stageBoxForLayout.width / 2 : 0
+    if (activeSlideBox && activeSlideBox.width > 620 && activeSlideBox.height > 350 && Math.abs(slideCentre - stageCentre) <= 1) break
     await page.waitForTimeout(100)
   }
   const stackedLayout = layout.preview.width >= 950 && layout.editor.width >= 950 && layout.preview.height > 360 && layout.editor.height > 260 &&
@@ -1224,11 +1227,54 @@ try {
   await editor.fill(valid)
   await waitForDisk(deckA, (s) => s === valid, 6000)
   record('S01b editor accepts edits after reload', !errors.length && (await editor.inputValue()) === valid, errors.join('; '))
-  // Dark mode shell keeps the UI readable; the document preview is intentionally cream.
+  // Dark mode shell keeps the UI readable; the preview surround follows the
+  // host theme while the deck's own cream slide theme stays untouched.
+  const readPreviewBackgrounds = async () => {
+    const outer = await page.evaluate(() => {
+      const stage = document.querySelector('.mp-preview-stage')
+      const frame = document.querySelector('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)')
+      return {
+        stage: stage ? getComputedStyle(stage).backgroundColor : '',
+        frameElement: frame ? getComputedStyle(frame).backgroundColor : '',
+      }
+    })
+    const inner = await page.frameLocator('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)').locator('html').evaluate(() => {
+      const html = document.documentElement
+      const style = getComputedStyle(html)
+      const section = document.querySelector('section')
+      return {
+        background: style.backgroundColor,
+        bodyBackground: getComputedStyle(document.body).backgroundColor,
+        colorScheme: style.colorScheme,
+        frameBackground: html.style.getPropertyValue('--mp-frame-bg'),
+        slideBackground: section ? getComputedStyle(section).backgroundColor : '',
+      }
+    })
+    return { ...outer, ...inner }
+  }
+  const colourBrightness = (value) => {
+    const text = String(value)
+    const rgb = text.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/)
+    if (rgb) {
+      if (rgb[4] !== undefined && Number(rgb[4]) === 0) return 255
+      return Math.max(Number(rgb[1]), Number(rgb[2]), Number(rgb[3]))
+    }
+    const srgb = text.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/)
+    if (srgb) return Math.max(Number(srgb[1]), Number(srgb[2]), Number(srgb[3])) * 255
+    return 999
+  }
+  const lightPreview = await readPreviewBackgrounds()
   await page.evaluate(() => { document.body.dataset.dsDarkTheme = '' })
   await page.waitForTimeout(300)
   const darkStyle = await panel.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el).color }))
   record('S17b DSH dark theme variables reflow the panel', darkStyle.bg === 'rgb(23, 26, 32)' && darkStyle.fg === 'rgb(240, 243, 248)', JSON.stringify(darkStyle))
+  const darkPreview = await readPreviewBackgrounds()
+  record('S17c dark mode also darkens the preview background while the deck slide theme stays cream',
+    darkPreview.stage === darkPreview.background && darkPreview.background === darkPreview.bodyBackground &&
+      darkPreview.background !== lightPreview.background && colourBrightness(darkPreview.background) < 100 &&
+      darkPreview.colorScheme === 'dark' && darkPreview.slideBackground === lightPreview.slideBackground &&
+      colourBrightness(lightPreview.background) > 200,
+    JSON.stringify({ light: lightPreview, dark: darkPreview }))
   const darkCode = await page.evaluate(() => {
     const pre = document.querySelector('.mp-editor-highlight')
     return {
@@ -1251,6 +1297,11 @@ try {
   // Visual artifacts are from actual Chromium pages, never generated/mocked.
   await page.evaluate(() => { delete document.body.dataset.dsDarkTheme })
   await page.waitForTimeout(300)
+  const restoredPreview = await readPreviewBackgrounds()
+  record('S17d switching back to the light host theme restores the light preview canvas',
+    restoredPreview.background === lightPreview.background && restoredPreview.colorScheme === 'light' &&
+      restoredPreview.slideBackground === lightPreview.slideBackground,
+    JSON.stringify({ restored: restoredPreview, light: lightPreview }))
   await page.screenshot({ path: path.join(outDir, 'panel-light.png'), fullPage: false, type: 'png' })
   await page.evaluate(() => { document.body.dataset.dsDarkTheme = '' })
   await page.waitForTimeout(200)
