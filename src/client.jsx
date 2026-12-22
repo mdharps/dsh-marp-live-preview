@@ -1103,7 +1103,6 @@ export function MarpPanel({
     chatBridge,
     projectFiles.workspace?.id,
     newDeckOpen,
-    t('newDeckDraftPrompt'),
   )
 
   const schedulePersist = useCallback(() => {

@@ -1,6 +1,5 @@
 import { createMarpPreviewHandler } from './lib/api.js'
 import { API_PREFIX } from './lib/deck-service.js'
-import { randomUUID } from 'node:crypto'
 
 /** @type {string[]} */
 export const inject = ['webServer']
@@ -16,8 +15,6 @@ export const inject = ['webServer']
  * @param {import('@deepseek-ai/cordis').Context} ctx
  */
 export function apply(ctx) {
-  /** @type {Map<string, {path:string,relativePath:string,workspaceTitle:string}>} */
-  const deckSessionContexts = new Map()
   const handler = createMarpPreviewHandler({
     initialHomeWorkspaceId: null,
     getWorkspaces: () => {
@@ -46,10 +43,6 @@ export function apply(ctx) {
     onError: (error) => {
       ctx.logger?.error?.(error)
     },
-    setSessionDeck: (sessionId, context) => {
-      if (context === null) deckSessionContexts.delete(sessionId)
-      else deckSessionContexts.set(sessionId, context)
-    },
   })
 
   ctx.effect(
@@ -67,40 +60,9 @@ export function apply(ctx) {
     'marp-live-preview: authenticated API routes',
   )
 
-  // Native DSH chat replaces our old hand-written prompt wrapper. Keep the
-  // deck context model-only: it follows the real human message into the model
-  // request without cluttering the standard transcript or breaking its
-  // attachment / @ mention / queue behavior.
-  ctx.on('agent/pre-step', async ({ agent }, next) => {
-    const decision = await next()
-    if (decision.kind === 'reject') return decision
-    const deck = deckSessionContexts.get(agent.id)
-    if (!deck) return decision
-    const messages = []
-    for (const message of decision.messages) {
-      messages.push(message)
-      if (message.source?.kind !== 'user') continue
-      messages.push({
-        id: `marp-live-context-${randomUUID()}`,
-        role: 'user',
-        // A normal user-role context block: DSH prompt assembly always carries
-        // it to the model, while agent/pre-step messages are not persisted in
-        // the human-visible transcript. (The built-in runtime-context source
-        // is reserved for DSH's own current-session reminder.)
-        source: { kind: 'user' },
-        content: [{
-          type: 'text',
-          text: [
-            '<marp-live-context>',
-            'This conversation is the coding-agent chat embedded in the Marp Live Preview.',
-            `The active deck is ${deck.relativePath} in ${deck.workspaceTitle}.`,
-            'Treat "this deck" as that file and its linked assets. Treat "this slide" as the slide the user explicitly names or selects; if they say "this slide" without naming or selecting one, ask which slide instead of guessing.',
-            'Edit this deck unless the user explicitly asks for another file or a new deck. Follow the repository instructions and do not overwrite unrelated decks.',
-            '</marp-live-context>',
-          ].join('\n'),
-        }],
-      })
-    }
-    return { ...decision, messages }
-  })
+  // The deck chat is an untouched native DSH conversation. The plugin supplies
+  // no prompt context, user-message hook, addressee wrapper or seeded prompt.
+  // Sessions are created with the deck's workspaceId, so DSH's built-in
+  // agent-instructions source reads the workspace AGENTS.md chain on the first
+  // request; the plugin does not duplicate or supplement it here.
 }

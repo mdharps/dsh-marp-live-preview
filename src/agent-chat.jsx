@@ -1,18 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 const h = React.createElement
-const SESSION_CONTEXT_ENDPOINT = '/api/marp-preview/session-context'
-
-/** Tell the Host which deck a native DSH Session's model-only context should name. */
-async function rememberDeckSession(sessionId, deck) {
-  if (!deck?.path) return
-  try {
-    await fetch(SESSION_CONTEXT_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId, path: deck.path }),
-    })
-  } catch { /* Optional context must never prevent the chat from mounting. */ }
-}
 
 /**
  * Each deck owns one ordinary DSH session via ctx.sessions.retain + the real
@@ -31,15 +18,6 @@ export function createChatBridge(ctx) {
 
 function conversationTitle(path) {
   return `Marp · ${String(path).split(/[\\/]/).pop().replace(/\.md$/i, '')}`.slice(0, 120)
-}
-
-function addressee(prompt, deck) {
-  return [
-    `You are working in the user's Marp deck workspace from the Marp Live editor. The active deck is ${deck.relativePath}.`,
-    `For deck-specific work, edit this deck unless the user explicitly asks for another file or a new deck. Change its Markdown or assets according to the user's request and the workspace conventions. Do not edit unrelated decks or overwrite another person's changes.`,
-    `For "this slide", use the slide the user explicitly identifies or the most recent user selection, not whatever slide happens to scroll into view.`,
-    '', 'User request:', prompt,
-  ].join('\n')
 }
 
 function eventSourceRead(eventSource) {
@@ -161,10 +139,6 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
         }
         chat.dispose = session.subscribe(sync)
         if (observeEvents) chat.disposeEvents = session.eventSource.subscribe(notify)
-        if (nativeChat && deckRef.current?.path === path) {
-          await rememberDeckSession(id, deckRef.current)
-          if (attachedRef.current.get(path) !== chat) return null
-        }
         chat.ready = true
         sync()
         if (!nativeChat && dirs?.directoryFor) {
@@ -231,21 +205,19 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
   const adoptSession = useCallback((path, sessionId, deckInfo) => {
     if (typeof path === 'string' && path && typeof sessionId === 'string' && sessionId) {
       adoptedSessionRef.current.set(path, sessionId)
-      if (nativeChat && deckInfo) void rememberDeckSession(sessionId, deckInfo)
     }
-  }, [nativeChat])
+  }, [])
 
   const prompt = useCallback(async (path, text) => {
     const chat = await ensure(path)
     if (!chat?.session) throw new Error('The coding agent could not start for this deck.')
-    const bound = chat.deck
     const sessionId = chat.session.sessionId
     try {
       const result = await remotes.session.prompt({
         sessionId,
         mode: 'queue',
         requestId: `marp-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
-        content: [{ type: 'text', text: bound ? addressee(text, bound) : text }],
+        content: [{ type: 'text', text }],
         clientTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       })
       if (result?.ok === false) throw new Error(result.error?.message || result.error?.code || 'The coding agent rejected the prompt.')
@@ -285,8 +257,9 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
 /**
  * One fresh ordinary DSH Session for the New deck agent-only view. No file is
  * created here: the standard DSH composer owns the conversation and the agent
- * chooses the title and project path from the user's brief. The optional
- * project prompt is seeded into the standard composer draft (not sent).
+ * chooses the title and project path from the user's own request. The plugin
+ * seeds no instructions; DSH loads the workspace AGENTS.md for the Session.
+ * (initialPrompt remains an optional seam for test/no-DSH callers.)
  *
  * Closing the view releases our reference, not the Host session or its work.
  * A newly created deck can adopt this session ID through useDeckChats() so
@@ -412,10 +385,8 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
   return { ...state, retry, reset }
 }
 
-function ChatMessage({ message, deck }) {
-  const text = message.role === 'user' && message.text.startsWith("You are working in the user's Marp deck workspace")
-    ? message.text.split('\n\nUser request:\n').slice(1).join('\n\nUser request:\n') || message.text
-    : message.text
+function ChatMessage({ message }) {
+  const text = message.text
   return <article className={`mp-chat-message is-${message.role}`} data-chat-role={message.role}>
     <div className="mp-chat-message-head">{message.role === 'user' ? 'You' : 'Coding agent'}{message.interrupted ? ' · stopped' : message.streaming ? ' · responding' : ''}</div>
     <div className="mp-chat-message-copy">{text}</div>
@@ -453,7 +424,7 @@ export function AgentChat({ chats, deck, engine, onPrompt, onCancel }) {
     {!deck && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Pick a deck to start</strong><span>Each deck keeps its own conversation. Agents on other decks keep running when you switch.</span></div>}
     {deck && <div className="mp-chat-transcript" ref={scroller} tabIndex={0} aria-label={`Conversation for ${deck.name}`}>
       {messages.length === 0 && !session?.error && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Ask for a change to {deck.name}</strong><span>For example: “Add a worked example after this slide” or “Improve the spacing on the practice grid.”</span><span>Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.</span></div>}
-      {messages.map((message) => <ChatMessage key={message.id} message={message} deck={deck} />)}
+      {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
       {session?.running && !messages.some((message) => message.streaming) && <div className="mp-chat-thinking" role="status">The agent is thinking or using tools…</div>}
     </div>}
     {session?.error && <div className="mp-chat-notice mp-chat-error" role="alert"><span>{session.error}</span><button type="button" onClick={() => { setError(''); chats.dismissError(deck.path) }}>Dismiss</button></div>}

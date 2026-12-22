@@ -333,7 +333,6 @@ window.__ModuleLoader__.load({
       newDeck: "New deck",
       newDeckTitle: "New deck",
       newDeckAgentSubtitle: "Tell the coding agent what you want to teach or create in {workspace}. It reads AGENTS.md and all linked guidance first, then builds a deck as Markdown or a worksheet as a PDF. A new .md deck opens automatically; a worksheet appears as a PDF preview beside the coding chat. Opening this window creates no file.",
-      newDeckDraftPrompt: "Read AGENTS.md and all the guidance files it points to before doing anything else, and be careful to follow all of that guidance. Then create what I ask for as soon as possible. If it is a slide deck, choose a sensible title and location and make the .md file and complete deck from the project starter without waiting for further confirmation. If it is a worksheet, you may make the worksheet PDF directly (PDFs are allowed); do not paste source code in the chat, and it will appear as a PDF preview beside this coding window. What I have in mind:",
       backToPreview: "Back to preview",
       startingDeckAgent: "Starting a fresh coding agent\u2026",
       loadingAgent: "Loading\u2026",
@@ -581,7 +580,6 @@ window.__ModuleLoader__.load({
       newDeck: "\u65B0\u5EFA\u6F14\u793A\u6587\u7A3F",
       newDeckTitle: "\u65B0\u5EFA\u6F14\u793A\u6587\u7A3F",
       newDeckAgentSubtitle: "\u544A\u8BC9\u7F16\u7801\u4EE3\u7406\u4F60\u60F3\u5728 {workspace} \u4E2D\u6559\u4EC0\u4E48\u6216\u521B\u5EFA\u4EC0\u4E48\u3002\u5B83\u4F1A\u5148\u9605\u8BFB AGENTS.md \u53CA\u5176\u6307\u5411\u7684\u5168\u90E8\u6307\u5BFC\uFF0C\u7136\u540E\u628A\u6F14\u793A\u6587\u7A3F\u521B\u5EFA\u4E3A Markdown\uFF0C\u6216\u628A\u5DE5\u4F5C\u8868\u521B\u5EFA\u4E3A PDF\u3002\u65B0\u7684 .md \u6F14\u793A\u6587\u7A3F\u4F1A\u81EA\u52A8\u6253\u5F00\uFF1B\u5DE5\u4F5C\u8868\u4F1A\u5728\u7F16\u7801\u804A\u5929\u65C1\u663E\u793A PDF \u9884\u89C8\u3002\u53EA\u6253\u5F00\u8FD9\u4E2A\u7A97\u53E3\u4E0D\u4F1A\u521B\u5EFA\u6587\u4EF6\u3002",
-      newDeckDraftPrompt: "\u5728\u505A\u4EFB\u4F55\u5176\u4ED6\u4E8B\u60C5\u4E4B\u524D\uFF0C\u5148\u9605\u8BFB AGENTS.md \u4EE5\u53CA\u5B83\u6307\u5411\u7684\u6240\u6709\u6307\u5BFC\u6587\u4EF6\uFF0C\u5E76\u52A1\u5FC5\u4ED4\u7EC6\u9075\u5FAA\u5168\u90E8\u6307\u5BFC\u3002\u7136\u540E\u5C3D\u5FEB\u521B\u5EFA\u6211\u8981\u6C42\u7684\u5185\u5BB9\u3002\u5982\u679C\u662F\u5E7B\u706F\u7247\u6F14\u793A\uFF0C\u8BF7\u9009\u62E9\u5408\u7406\u7684\u6807\u9898\u548C\u4F4D\u7F6E\uFF0C\u7ACB\u5373\u7528\u9879\u76EE\u8D77\u59CB\u6A21\u677F\u521B\u5EFA .md \u6587\u4EF6\u548C\u5B8C\u6574\u6F14\u793A\uFF0C\u65E0\u9700\u7B49\u5F85\u8FDB\u4E00\u6B65\u786E\u8BA4\u3002\u5982\u679C\u662F\u5DE5\u4F5C\u8868\uFF0C\u4F60\u53EF\u4EE5\u76F4\u63A5\u521B\u5EFA PDF\uFF08\u5141\u8BB8\u4F7F\u7528 PDF\uFF09\uFF1B\u4E0D\u8981\u5728\u804A\u5929\u4E2D\u7C98\u8D34\u6E90\u4EE3\u7801\uFF0C\u5B83\u4F1A\u5728\u8FD9\u4E2A\u7F16\u7801\u7A97\u53E3\u65C1\u7684 PDF \u9884\u89C8\u4E2D\u663E\u793A\u3002\u6211\u7684\u60F3\u6CD5\u662F\uFF1A",
       backToPreview: "\u8FD4\u56DE\u9884\u89C8",
       startingDeckAgent: "\u6B63\u5728\u542F\u52A8\u65B0\u7684\u7F16\u7801\u4EE3\u7406\u2026",
       loadingAgent: "\u6B63\u5728\u52A0\u8F7D\u2026",
@@ -1354,7 +1352,14 @@ window.__ModuleLoader__.load({
       background: linear-gradient(145deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1)) 0%, var(--dsw-alias-bg-layer-1) 46%);
       box-shadow: 0 18px 50px color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
     }
-    .mp-home-overlay { align-items: center; padding: 24px; }
+    .mp-home-overlay { align-items: center; justify-content: center; padding: 24px; overflow: hidden; }
+    .mp-home-overlay .mp-home-chooser { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+    .mp-home-overlay .mp-home-card { display: flex; flex-direction: column; min-height: 0; max-height: 100%; overflow: hidden; }
+    .mp-home-overlay .mp-home-head,
+    .mp-home-overlay .mp-home-error,
+    .mp-home-overlay .mp-home-list-head,
+    .mp-home-overlay .mp-home-hint { flex: 0 0 auto; }
+    .mp-home-overlay .mp-home-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-right: 5px; scrollbar-gutter: stable; }
     .mp-home-head { display: flex; align-items: flex-start; gap: 16px; }
     .mp-home-mark {
       display: grid;
@@ -1732,7 +1737,7 @@ window.__ModuleLoader__.load({
       .mp-home-head { flex-wrap: wrap; gap: 12px; }
       .mp-home-title { font-size: 23px; }
       .mp-home-close { margin-left: 0; }
-      .mp-home-overlay { align-items: flex-start; padding: 12px; overflow: auto; }
+      .mp-home-overlay { align-items: flex-start; padding: 12px; overflow: hidden; }
       .mp-home-option { flex-wrap: wrap; align-items: flex-start; }
       .mp-home-option-copy { flex-basis: calc(100% - 54px); }
       .mp-home-option-copy code { white-space: normal; overflow-wrap: anywhere; }
@@ -1939,18 +1944,6 @@ window.__ModuleLoader__.load({
     // src/agent-chat.jsx
     var import_react = __toESM(require("react"), 1);
     var h = import_react.default.createElement;
-    var SESSION_CONTEXT_ENDPOINT = "/api/marp-preview/session-context";
-    async function rememberDeckSession(sessionId, deck) {
-      if (!deck?.path) return;
-      try {
-        await fetch(SESSION_CONTEXT_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId, path: deck.path })
-        });
-      } catch {
-      }
-    }
     function createChatBridge(ctx) {
       const sessions = ctx.get("sessions");
       const remotes = ctx.get("remote");
@@ -1960,16 +1953,6 @@ window.__ModuleLoader__.load({
     }
     function conversationTitle(path) {
       return `Marp \xB7 ${String(path).split(/[\\/]/).pop().replace(/\.md$/i, "")}`.slice(0, 120);
-    }
-    function addressee(prompt, deck) {
-      return [
-        `You are working in the user's Marp deck workspace from the Marp Live editor. The active deck is ${deck.relativePath}.`,
-        `For deck-specific work, edit this deck unless the user explicitly asks for another file or a new deck. Change its Markdown or assets according to the user's request and the workspace conventions. Do not edit unrelated decks or overwrite another person's changes.`,
-        `For "this slide", use the slide the user explicitly identifies or the most recent user selection, not whatever slide happens to scroll into view.`,
-        "",
-        "User request:",
-        prompt
-      ].join("\n");
     }
     function eventSourceRead(eventSource) {
       if (!eventSource) return [];
@@ -2064,10 +2047,6 @@ window.__ModuleLoader__.load({
             };
             chat.dispose = session.subscribe(sync);
             if (observeEvents) chat.disposeEvents = session.eventSource.subscribe(notify);
-            if (nativeChat && deckRef.current?.path === path) {
-              await rememberDeckSession(id, deckRef.current);
-              if (attachedRef.current.get(path) !== chat) return null;
-            }
             chat.ready = true;
             sync();
             if (!nativeChat && dirs?.directoryFor) {
@@ -2132,20 +2111,18 @@ window.__ModuleLoader__.load({
       const adoptSession = (0, import_react.useCallback)((path, sessionId, deckInfo) => {
         if (typeof path === "string" && path && typeof sessionId === "string" && sessionId) {
           adoptedSessionRef.current.set(path, sessionId);
-          if (nativeChat && deckInfo) void rememberDeckSession(sessionId, deckInfo);
         }
-      }, [nativeChat]);
+      }, []);
       const prompt = (0, import_react.useCallback)(async (path, text) => {
         const chat = await ensure(path);
         if (!chat?.session) throw new Error("The coding agent could not start for this deck.");
-        const bound = chat.deck;
         const sessionId = chat.session.sessionId;
         try {
           const result = await remotes.session.prompt({
             sessionId,
             mode: "queue",
             requestId: `marp-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
-            content: [{ type: "text", text: bound ? addressee(text, bound) : text }],
+            content: [{ type: "text", text }],
             clientTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
           });
           if (result?.ok === false) throw new Error(result.error?.message || result.error?.code || "The coding agent rejected the prompt.");
@@ -2354,8 +2331,8 @@ window.__ModuleLoader__.load({
       }, []);
       return { ...state, retry, reset };
     }
-    function ChatMessage({ message, deck }) {
-      const text = message.role === "user" && message.text.startsWith("You are working in the user's Marp deck workspace") ? message.text.split("\n\nUser request:\n").slice(1).join("\n\nUser request:\n") || message.text : message.text;
+    function ChatMessage({ message }) {
+      const text = message.text;
       return /* @__PURE__ */ h("article", { className: `mp-chat-message is-${message.role}`, "data-chat-role": message.role }, /* @__PURE__ */ h("div", { className: "mp-chat-message-head" }, message.role === "user" ? "You" : "Coding agent", message.interrupted ? " \xB7 stopped" : message.streaming ? " \xB7 responding" : ""), /* @__PURE__ */ h("div", { className: "mp-chat-message-copy" }, text));
     }
     function AgentChat({ chats, deck, engine, onPrompt, onCancel }) {
@@ -2388,7 +2365,7 @@ window.__ModuleLoader__.load({
           setSending(false);
         }
       };
-      return /* @__PURE__ */ h("section", { className: "mp-pane mp-chat-pane", "aria-label": "Deck agent chat" }, /* @__PURE__ */ h("div", { className: "mp-pane-head" }, /* @__PURE__ */ h("div", { className: "mp-pane-title" }, /* @__PURE__ */ h("span", { className: "mp-chat-mark", "aria-hidden": "true" }, "\u2726"), " Agent chat"), /* @__PURE__ */ h("span", { className: `mp-agent-state ${session?.running ? "is-running" : ""}`, "aria-live": "polite" }, session?.running ? "Working" : session?.ready ? "Ready" : session?.state === "starting" ? "Starting\u2026" : session?.state === "error" ? "Unavailable" : "New chat")), /* @__PURE__ */ h("div", { className: "mp-chat-context", title: deck?.path }, deck ? `Talking to the agent about ${deck.name}` : "Open a deck to start a focused agent conversation", runningAgents > 1 ? ` \xB7 ${runningAgents} agents working` : ""), !chats.available && /* @__PURE__ */ h("div", { className: "mp-chat-notice" }, "The DSH chat service is not loaded in this profile."), !deck && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Pick a deck to start"), /* @__PURE__ */ h("span", null, "Each deck keeps its own conversation. Agents on other decks keep running when you switch.")), deck && /* @__PURE__ */ h("div", { className: "mp-chat-transcript", ref: scroller, tabIndex: 0, "aria-label": `Conversation for ${deck.name}` }, messages.length === 0 && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Ask for a change to ", deck.name), /* @__PURE__ */ h("span", null, "For example: \u201CAdd a worked example after this slide\u201D or \u201CImprove the spacing on the practice grid.\u201D"), /* @__PURE__ */ h("span", null, "Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.")), messages.map((message) => /* @__PURE__ */ h(ChatMessage, { key: message.id, message, deck })), session?.running && !messages.some((message) => message.streaming) && /* @__PURE__ */ h("div", { className: "mp-chat-thinking", role: "status" }, "The agent is thinking or using tools\u2026")), session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-notice mp-chat-error", role: "alert" }, /* @__PURE__ */ h("span", null, session.error), /* @__PURE__ */ h("button", { type: "button", onClick: () => {
+      return /* @__PURE__ */ h("section", { className: "mp-pane mp-chat-pane", "aria-label": "Deck agent chat" }, /* @__PURE__ */ h("div", { className: "mp-pane-head" }, /* @__PURE__ */ h("div", { className: "mp-pane-title" }, /* @__PURE__ */ h("span", { className: "mp-chat-mark", "aria-hidden": "true" }, "\u2726"), " Agent chat"), /* @__PURE__ */ h("span", { className: `mp-agent-state ${session?.running ? "is-running" : ""}`, "aria-live": "polite" }, session?.running ? "Working" : session?.ready ? "Ready" : session?.state === "starting" ? "Starting\u2026" : session?.state === "error" ? "Unavailable" : "New chat")), /* @__PURE__ */ h("div", { className: "mp-chat-context", title: deck?.path }, deck ? `Talking to the agent about ${deck.name}` : "Open a deck to start a focused agent conversation", runningAgents > 1 ? ` \xB7 ${runningAgents} agents working` : ""), !chats.available && /* @__PURE__ */ h("div", { className: "mp-chat-notice" }, "The DSH chat service is not loaded in this profile."), !deck && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Pick a deck to start"), /* @__PURE__ */ h("span", null, "Each deck keeps its own conversation. Agents on other decks keep running when you switch.")), deck && /* @__PURE__ */ h("div", { className: "mp-chat-transcript", ref: scroller, tabIndex: 0, "aria-label": `Conversation for ${deck.name}` }, messages.length === 0 && !session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-empty" }, /* @__PURE__ */ h("div", { className: "mp-chat-empty-icon" }, "\u2726"), /* @__PURE__ */ h("strong", null, "Ask for a change to ", deck.name), /* @__PURE__ */ h("span", null, "For example: \u201CAdd a worked example after this slide\u201D or \u201CImprove the spacing on the practice grid.\u201D"), /* @__PURE__ */ h("span", null, "Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.")), messages.map((message) => /* @__PURE__ */ h(ChatMessage, { key: message.id, message })), session?.running && !messages.some((message) => message.streaming) && /* @__PURE__ */ h("div", { className: "mp-chat-thinking", role: "status" }, "The agent is thinking or using tools\u2026")), session?.error && /* @__PURE__ */ h("div", { className: "mp-chat-notice mp-chat-error", role: "alert" }, /* @__PURE__ */ h("span", null, session.error), /* @__PURE__ */ h("button", { type: "button", onClick: () => {
         setError("");
         chats.dismissError(deck.path);
       } }, "Dismiss")), deck && /* @__PURE__ */ h("form", { className: "mp-chat-compose", onSubmit: (event) => {
@@ -3714,8 +3691,7 @@ window.__ModuleLoader__.load({
       const newDeckAgent = useDraftChat(
         chatBridge,
         projectFiles.workspace?.id,
-        newDeckOpen,
-        t("newDeckDraftPrompt")
+        newDeckOpen
       );
       const schedulePersist = (0, import_react6.useCallback)(() => {
         window.clearTimeout(persistTimerRef.current);

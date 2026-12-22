@@ -121,11 +121,11 @@ Choose **Export** beside the open decks:
 
 **New deck** opens a fresh DSH coding-agent window beside your workspace.
 
-- The editable brief asks the agent to read `AGENTS.md` and the guidance it links before creating anything.
+- The standard DSH composer opens blank: the plugin adds no instructions and DSH loads the workspace `AGENTS.md` itself.
 - A new Marp `.md` deck opens automatically in Split.
 - A new worksheet `.pdf` appears as a PDF preview beside the coding chat, with no source code shown.
 
-Opening **New deck** creates no file. Type what you want at the end of the brief and press Send.
+Opening **New deck** creates no file. Type your own request and press Send.
 
 ---
 

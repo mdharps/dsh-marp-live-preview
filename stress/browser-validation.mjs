@@ -817,10 +817,9 @@ try {
   const afterSecondPrompt = await chatSessions()
   const a = afterSecondPrompt.find((item) => item.id === sessionA.id)
   const b = afterSecondPrompt.find((item) => item.title?.includes('02-parallel-crlf'))
-  record('S25 two deck agents run concurrently in separate sessions and each prompt names its own deck',
+  record('S25 two deck agents run concurrently in separate sessions and each receives only its own verbatim prompt',
     afterSecondPrompt.length === 2 && a.running && b?.running && b.prompts.length === 1 && a.id !== b.id &&
-      a.prompts[0].includes('01-first-steps/01-first-steps.md') && !a.prompts[0].includes('02-parallel-crlf') &&
-      b.prompts[0].includes('02-parallel-crlf/02-parallel-crlf.md') && b.prompts[0].includes('second task B') &&
+      a.prompts[0] === 'slow task A' && b.prompts[0] === 'second task B' &&
       (await chatPane.innerText()).includes('second task B') && !(await chatPane.innerText()).includes('slow task A'),
     JSON.stringify(afterSecondPrompt.map((item) => ({ title: item.title, running: item.running }))))
   record('S25 each busy deck is visibly marked in the Open decks tray', (await page.locator('.mp-deck-tab-agent').count()) === 2)
@@ -1240,8 +1239,8 @@ try {
   await page.waitForTimeout(350)
   const sessionsAfterNewDeck = await chatSessions()
   const freshSession = sessionsAfterNewDeck.find((item) => !sessionsBeforeNewDeck.some((old) => old.id === item.id))
-  await page.waitForFunction((id) => window.__MarpTestControls.draftInitializations.some((entry) => entry.sessionId === id), freshSession?.id ?? null, { timeout: 4000 })
-  const freshDraft = await page.evaluate((id) => window.__MarpTestControls.draftInitializations.find((entry) => entry.sessionId === id) ?? null, freshSession.id)
+  await page.waitForTimeout(250)
+  const freshDraftRequests = await page.evaluate((id) => window.__MarpTestControls.draftInitializations.filter((entry) => entry.sessionId === id), freshSession?.id ?? null)
   const freshSessionRecord = freshSession ? await page.evaluate((id) => {
     const record = window.__MarpTestControls.sessions.get(id)
     return {
@@ -1267,14 +1266,10 @@ try {
       (await page.locator('#mp-newdeck-path').count()) === 0 && (await page.getByRole('button', { name: 'Create and open', exact: true }).count()) === 0 &&
       !newDeckRequests.some((pathname) => /\/(?:new-deck|save|render|terminal|watch)$/.test(pathname)),
     JSON.stringify({ overlayFillsRoot, backdropInert, freshSession: freshSessionRecord, filesUnchanged: treeAfterNewDeck === treeBeforeNewDeck, requests: newDeckRequests }))
-  record('S32a New deck seeds the first prompt with the mandatory AGENTS.md guidance instruction, early creation and PDF worksheet permission, while leaving it unsent and editable',
-    freshDraft?.prompt?.startsWith('Read AGENTS.md and all the guidance files it points to before doing anything else, and be careful to follow all of that guidance. Then create what I ask for as soon as possible.') &&
-      freshDraft?.prompt?.includes('make the .md file and complete deck from the project starter without waiting for further confirmation') &&
-      freshDraft?.prompt?.includes('If it is a worksheet, you may make the worksheet PDF directly (PDFs are allowed)') &&
-      freshDraft?.prompt?.includes('do not paste source code in the chat') && freshDraft?.prompt?.endsWith('What I have in mind:') &&
-      freshDraft?.clearPreviousDraft === true && freshSessionRecord?.prompts === 0 && freshSessionRecord?.blank === true &&
+  record('S32a New deck opens with the standard DSH composer and seeds no plugin instructions; AGENTS.md comes from DSH workspace loading',
+    freshDraftRequests.length === 0 && freshSessionRecord?.prompts === 0 && freshSessionRecord?.blank === true &&
       (await editor.inputValue()) === deckBeforeNewDeck,
-    JSON.stringify({ sessionId: freshDraft?.sessionId, clearPreviousDraft: freshDraft?.clearPreviousDraft, prompt: freshDraft?.prompt, sentPrompts: freshSessionRecord?.prompts }))
+    JSON.stringify({ sessionId: freshSession?.id, draftInitializations: freshDraftRequests.length, sentPrompts: freshSessionRecord?.prompts }))
   await newDeckDialog.getByRole('button', { name: /Back to preview/ }).click()
   await page.waitForFunction(() => !document.querySelector('.mp-agent-window'))
   const closedState = await page.evaluate(() => ({ header: document.querySelector('.mp-topbar')?.hasAttribute('inert'), content: document.querySelector('.mp-content')?.hasAttribute('inert') }))
@@ -1283,16 +1278,16 @@ try {
   await page.waitForFunction((count) => window.__MarpTestControls.sessions.size === count + 1, sessionsAfterNewDeck.length)
   const sessionsAfterReopen = await chatSessions()
   const reopenSession = sessionsAfterReopen.find((item) => !sessionsAfterNewDeck.some((old) => old.id === item.id))
-  await page.waitForFunction((id) => window.__MarpTestControls.draftInitializations.some((entry) => entry.sessionId === id), reopenSession?.id ?? null, { timeout: 4000 })
-  const reopenDraft = await page.evaluate((id) => window.__MarpTestControls.draftInitializations.find((entry) => entry.sessionId === id) ?? null, reopenSession.id)
+  await page.waitForTimeout(250)
+  const reopenDraftRequests = await page.evaluate((id) => window.__MarpTestControls.draftInitializations.filter((entry) => entry.sessionId === id), reopenSession?.id ?? null)
   await page.getByRole('dialog', { name: 'New deck' }).getByRole('button', { name: /Back to preview/ }).click()
   await page.waitForFunction(() => !document.querySelector('.mp-agent-window'))
   record('S32b Back closes New deck cleanly; reopening creates another fresh workspace chat without a stale session reference or touching the active deck',
     closedState.header === false && closedState.content === false && Boolean(reopenSession?.id) && reopenSession?.id !== freshSession?.id &&
-      reopenDraft?.prompt === freshDraft?.prompt && reopenDraft?.clearPreviousDraft === true &&
+      reopenDraftRequests.length === 0 && freshDraftRequests.length === 0 &&
       sessionsBeforeNewDeck.every((before) => (sessionsAfterReopen.find((after) => after.id === before.id)?.prompts.length ?? -1) === before.prompts.length) &&
       (await editor.inputValue()) === deckBeforeNewDeck && (await tray.locator('.mp-deck-tab.is-active').innerText()) === activeTabBeforeNewDeck,
-    JSON.stringify({ closedState, before: sessionsBeforeNewDeck.length, reopened: sessionsAfterReopen.length, freshSession: freshSession?.id, reopenedSession: reopenSession?.id, seededAgain: Boolean(reopenDraft?.prompt), activeTab: await tray.locator('.mp-deck-tab.is-active').innerText() }))
+    JSON.stringify({ closedState, before: sessionsBeforeNewDeck.length, reopened: sessionsAfterReopen.length, freshSession: freshSession?.id, reopenedSession: reopenSession?.id, draftInitializations: reopenDraftRequests.length, activeTab: await tray.locator('.mp-deck-tab.is-active').innerText() }))
 
   // S32c: a new Marp Markdown deck created by the coding agent auto-opens as
   // soon as the workspace poll sees it, even while the agent turn is running.
@@ -1303,7 +1298,6 @@ try {
   await page.getByRole('dialog', { name: 'New deck' }).waitFor({ timeout: 3000 })
   await page.waitForFunction((count) => window.__MarpTestControls.sessions.size === count + 1, autoSessionIds.length)
   const autoSessionId = await page.evaluate((before) => [...window.__MarpTestControls.sessions.keys()].find((id) => !before.includes(id)), autoSessionIds)
-  await page.waitForFunction((id) => window.__MarpTestControls.draftInitializations.some((entry) => entry.sessionId === id), autoSessionId, { timeout: 4000 })
   await page.evaluate(async (id) => {
     await window.__MARP_TEST_CHAT__.remotes.session.prompt({ sessionId: id, content: [{ type: 'text', text: 'Synthetic auto-open deck request' }], mode: 'queue' })
   }, autoSessionId)
@@ -1370,7 +1364,6 @@ try {
   await page.getByRole('dialog', { name: 'New deck' }).waitFor({ timeout: 3000 })
   await page.waitForFunction((count) => window.__MarpTestControls.sessions.size === count + 1, pdfSessionIds.length)
   const pdfSessionId = await page.evaluate((before) => [...window.__MarpTestControls.sessions.keys()].find((id) => !before.includes(id)), pdfSessionIds)
-  await page.waitForFunction((id) => window.__MarpTestControls.draftInitializations.some((entry) => entry.sessionId === id), pdfSessionId, { timeout: 4000 })
   await page.evaluate(async (id) => {
     await window.__MARP_TEST_CHAT__.remotes.session.prompt({ sessionId: id, content: [{ type: 'text', text: 'Synthetic PDF worksheet request' }], mode: 'queue' })
   }, pdfSessionId)
@@ -1594,10 +1587,21 @@ try {
 
   // Home switching and the optional guided tour. Everything here is synthetic
   // and confined to the temp "Other project" folder; no real deck is touched.
+  // Add enough folders to push the last one well below the fold: the switch
+  // dialog must scroll its list instead of clipping the tail of the list.
+  const extraFolders = Array.from({ length: 12 }, (_, index) => ({
+    id: `extra-folder-${index + 1}`,
+    title: `Extra folder ${index + 1}`,
+    path: path.join(temp, `extra-folder-${index + 1}`),
+  }))
+  for (const extra of extraFolders) await fs.mkdir(extra.path, { recursive: true })
+  workspaces.push(...extraFolders)
   const homeButton = panel.getByRole('button', { name: 'Switch home folder', exact: true })
   await homeButton.click()
   const homeDialog = page.getByRole('dialog', { name: 'Switch home folder' })
   await homeDialog.waitFor({ timeout: 5000 })
+  await homeDialog.getByRole('button', { name: /Refresh folders/ }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.mp-home-overlay .mp-home-option').length === 14, undefined, { timeout: 5000 })
   const switchState = await page.evaluate(() => ({
     title: document.querySelector('.mp-home-card .mp-home-title')?.textContent || '',
     subtitle: document.querySelector('.mp-home-card .mp-home-subtitle')?.textContent || '',
@@ -1615,10 +1619,68 @@ try {
   await page.screenshot({ path: path.join(outDir, 'home-switch.png'), fullPage: false, type: 'png' })
   record('S37a the home-folder button opens a switching dialog: current home is marked, another folder can be chosen, and the deck behind is inert',
     switchState.title === 'Switch home folder' && switchState.subtitle.includes('starts fresh in the new home') &&
-      switchState.options.length === 2 && switchState.options[0].id === 'synthetic' && switchState.options[0].current && !switchState.options[0].useButton &&
+      switchState.options.length === 14 && switchState.options[0].id === 'synthetic' && switchState.options[0].current && !switchState.options[0].useButton &&
       switchState.options[0].badge === 'Using now' && switchState.options[1].id === 'other-project' && switchState.options[1].title === 'Other project' &&
+      switchState.options[13].id === 'extra-folder-12' && switchState.options[13].title === 'Extra folder 12' && switchState.options[13].useButton &&
       !switchState.options[1].current && switchState.options[1].useButton && switchState.headerInert && switchState.contentInert && switchState.overlay,
     JSON.stringify(switchState))
+  const switchScrollBefore = await page.evaluate(() => {
+    const overlay = document.querySelector('.mp-home-overlay')
+    const card = overlay.querySelector('.mp-home-card')
+    const list = overlay.querySelector('.mp-home-list')
+    const last = overlay.querySelector('.mp-home-option[data-workspace-id="extra-folder-12"]')
+    const overlayRect = overlay.getBoundingClientRect()
+    const cardRect = card.getBoundingClientRect()
+    const listRect = list.getBoundingClientRect()
+    return {
+      viewportHeight: overlay.clientHeight,
+      cardTop: Math.round(cardRect.top - overlayRect.top),
+      cardBottom: Math.round(overlayRect.bottom - cardRect.bottom),
+      listClientHeight: list.clientHeight,
+      listScrollHeight: list.scrollHeight,
+      listScrollTop: list.scrollTop,
+      overflowY: getComputedStyle(list).overflowY,
+      lastTop: Math.round(last.getBoundingClientRect().top),
+      lastBottom: Math.round(last.getBoundingClientRect().bottom),
+      listBottom: Math.round(listRect.bottom),
+      listBottomEdge: Math.round(overlayRect.bottom - listRect.bottom),
+    }
+  })
+  const listBox = await homeDialog.locator('.mp-home-list').boundingBox()
+  await page.mouse.move(listBox.x + listBox.width / 2, listBox.y + Math.min(100, listBox.height / 2))
+  for (let step = 0; step < 8; step += 1) {
+    await page.mouse.wheel(0, 700)
+    await page.waitForTimeout(70)
+  }
+  const switchScrollAfter = await page.evaluate(() => {
+    const overlay = document.querySelector('.mp-home-overlay')
+    const list = overlay.querySelector('.mp-home-list')
+    const last = overlay.querySelector('.mp-home-option[data-workspace-id="extra-folder-12"]')
+    const use = last.querySelector('.mp-home-use')
+    const listRect = list.getBoundingClientRect()
+    const lastRect = last.getBoundingClientRect()
+    const useRect = use.getBoundingClientRect()
+    return {
+      listScrollTop: list.scrollTop,
+      listClientHeight: list.clientHeight,
+      listScrollHeight: list.scrollHeight,
+      lastTop: Math.round(lastRect.top),
+      lastBottom: Math.round(lastRect.bottom),
+      listTop: Math.round(listRect.top),
+      listBottom: Math.round(listRect.bottom),
+      useVisible: useRect.width > 0 && useRect.height > 0 && useRect.top >= listRect.top - 1 && useRect.bottom <= listRect.bottom + 1,
+      useDisabled: use.disabled,
+    }
+  })
+  await page.screenshot({ path: path.join(outDir, 'home-switch-scrolled.png'), fullPage: false, type: 'png' })
+  record('S37a2 switch-home keeps its card inside the panel and scrolls the folder list, so folders below the fold are reachable with the mouse wheel',
+    switchScrollBefore.cardTop >= 0 && switchScrollBefore.cardBottom >= 0 &&
+      switchScrollBefore.listScrollHeight > switchScrollBefore.listClientHeight + 40 &&
+      switchScrollBefore.overflowY === 'auto' && switchScrollBefore.lastBottom > switchScrollBefore.listBottom &&
+      switchScrollAfter.listScrollTop > 0 && switchScrollAfter.lastBottom <= switchScrollAfter.listBottom + 1 &&
+      switchScrollAfter.lastTop >= switchScrollAfter.listTop - 1 && switchScrollAfter.useVisible && switchScrollAfter.useDisabled === false,
+    JSON.stringify({ before: switchScrollBefore, after: switchScrollAfter }))
+  await homeDialog.locator('.mp-home-list').evaluate((list) => { list.scrollTop = 0 })
   await homeDialog.locator('.mp-home-option[data-workspace-id="other-project"] .mp-home-use').click()
   await page.waitForFunction(() => document.querySelector('.mp-root')?.getAttribute('data-home-id') === 'other-project' &&
     document.querySelector('.mp-empty-title')?.textContent === 'Your home folder is ready' &&

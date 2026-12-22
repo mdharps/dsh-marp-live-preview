@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import http from 'node:http'
-import { apply } from '../index.js'
+import { apply, inject } from '../index.js'
 
 async function contextHost(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-marp-context-'))
@@ -14,17 +14,18 @@ async function contextHost(t) {
   const deckFile = path.join(lesson, 'demo.md')
   await fs.writeFile(deckFile, '---\nmarp: true\ntheme: default\n---\n\n# Demo\n', 'utf8')
   const workspaces = [{ id: 'workspace-a', title: 'SampleDecks', path: workspace }]
-  let preStep
+  const listeners = []
+  const promptContexts = []
   const routes = []
   const ctx = {
     effect(fn) { return fn() },
     logger: { error() {} },
     webServer: { register(route) { routes.push(route); return () => {} } },
     get(name) { return name === 'workspaceRegistry' ? { list: () => workspaces } : undefined },
-    on(event, listener) { if (event === 'agent/pre-step') preStep = listener; return () => {} },
+    on(event, listener) { listeners.push([event, listener]); return () => {} },
+    systemPrompt: { context(definition) { promptContexts.push(definition); return () => {} } },
   }
   apply(ctx)
-  assert.equal(typeof preStep, 'function')
   assert.equal(routes.length, 1)
   const server = http.createServer((request, response) => { void routes[0].handler(request, response) })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -41,69 +42,29 @@ async function contextHost(t) {
     body: JSON.stringify({ workspaceId: 'workspace-a' }),
   })
   assert.equal(chosen.status, 200)
-  return { endpoint, preStep, workspace, deckFile }
+  return { endpoint, listeners, promptContexts, workspace, deckFile }
 }
 
-async function setContext(endpoint, payload) {
-  return fetch(`${endpoint}/api/marp-preview/session-context`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-}
-
-test('agent/pre-step adds read-only deck context only to mapped Sessions and only for genuine user messages', async (t) => {
-  const { endpoint, preStep, workspace, deckFile } = await contextHost(t)
-  const mapped = await setContext(endpoint, { sessionId: 'session-one', path: deckFile })
-  assert.equal(mapped.status, 200)
-  assert.equal((await mapped.json()).ok, true)
-
-  const user = { id: 'user-1', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Explain this slide' }] }
-  const reminder = { id: 'reminder-1', role: 'user', source: { kind: 'runtime-context' }, content: [{ type: 'text', text: '<system-reminder>current session</system-reminder>' }] }
-  const proposal = { kind: 'enter', messages: [user, reminder] }
-  const decision = await preStep({ agent: { id: 'session-one' } }, async () => proposal)
-  assert.equal(decision.kind, 'enter')
-  assert.equal(decision.messages.length, 3)
-  assert.equal(decision.messages[0], user)
-  assert.equal(decision.messages[2], reminder)
-  const injected = decision.messages[1]
-  assert.equal(injected.role, 'user')
-  assert.equal(injected.source.kind, 'user')
-  assert.match(injected.id, /^marp-live-context-/)
-  assert.notEqual(injected.id, user.id)
-  assert.match(injected.content[0].text, /<marp-live-context>/)
-  assert.match(injected.content[0].text, /lessons\/algebra\/demo\/demo\.md/)
-  assert.match(injected.content[0].text, /this slide/i)
-  assert.equal(proposal.messages.length, 2, 'the original pre-step message array is not mutated')
-
-  const unrelated = await preStep({ agent: { id: 'session-other' } }, async () => ({ kind: 'enter', messages: [user] }))
-  assert.equal(unrelated.messages.length, 1)
-  assert.equal(unrelated.messages[0], user)
-
-  const reminderOnly = await preStep({ agent: { id: 'session-one' } }, async () => ({ kind: 'enter', messages: [reminder] }))
-  assert.equal(reminderOnly.messages.length, 1, 'runtime context alone never receives the deck block')
-
-  const rejected = { kind: 'reject' }
-  assert.equal(await preStep({ agent: { id: 'session-one' } }, async () => rejected), rejected)
-
-  const cleared = await setContext(endpoint, { sessionId: 'session-one', path: null })
-  assert.equal(cleared.status, 200)
-  const afterClear = await preStep({ agent: { id: 'session-one' } }, async () => ({ kind: 'enter', messages: [user] }))
-  assert.equal(afterClear.messages.length, 1)
+test('the Host entry registers no prompt context, agent hook or synthetic user-message interceptor', async (t) => {
+  const { listeners, promptContexts } = await contextHost(t)
+  assert.deepEqual(inject, ['webServer'], 'the plugin must not depend on DSH prompt assembly')
+  assert.deepEqual(listeners, [], 'the plugin must not register agent/pre-step or other agent listeners')
+  assert.deepEqual(promptContexts, [], 'the plugin must not add runtime or system prompt context')
 })
 
-test('session-context validates its session id and deck path through the scoped workspace', async (t) => {
-  const { endpoint, deckFile, workspace } = await contextHost(t)
-  const missing = await setContext(endpoint, { sessionId: ' ', path: deckFile })
-  assert.equal(missing.status, 400)
-  assert.equal((await missing.json()).code, 'invalid_session')
-
-  const outside = path.join(path.dirname(workspace), 'outside.md')
-  await fs.writeFile(outside, '---\nmarp: true\n---\n\n# Outside\n', 'utf8')
-  const denied = await setContext(endpoint, { sessionId: 'session-two', path: outside })
-  assert.equal(denied.status, 403)
-  assert.equal((await denied.json()).code, 'outside_workspace')
-
+test('the removed session-context endpoint is not exposed; only explicit home/deck APIs remain', async (t) => {
+  const { endpoint, deckFile } = await contextHost(t)
+  const post = await fetch(`${endpoint}/api/marp-preview/session-context`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId: 'session-one', path: deckFile }),
+  })
+  assert.equal(post.status, 404)
+  assert.equal((await post.json()).code, 'not_found')
   const getInstead = await fetch(`${endpoint}/api/marp-preview/session-context?sessionId=x&path=${encodeURIComponent(deckFile)}`)
-  assert.equal(getInstead.status, 405)
+  assert.equal(getInstead.status, 404)
+  assert.equal((await getInstead.json()).code, 'not_found')
+  const deck = await (await fetch(`${endpoint}/api/marp-preview/deck?path=${encodeURIComponent(deckFile)}`)).json()
+  assert.equal(deck.ok, true)
+  assert.equal(deck.deck.name, 'demo.md')
 })
