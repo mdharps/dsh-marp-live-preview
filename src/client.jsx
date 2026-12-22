@@ -1098,11 +1098,19 @@ export function MarpPanel({
     return () => observer.disconnect()
   }, [])
   const nativeChat = typeof SessionProvider === 'function' && typeof renderSlot === 'function'
-  const chats = useDeckChats(chatBridge, deck, nativeChat)
+  const warmingLabels = {
+    warming: t('agentWarming'),
+    preparing: t('agentPreparing'),
+    failed: t('agentWarmupFailed'),
+    retry: t('retry'),
+  }
+  const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels)
   const newDeckAgent = useDraftChat(
     chatBridge,
     projectFiles.workspace?.id,
     newDeckOpen,
+    '',
+    { failed: warmingLabels.failed },
   )
 
   const schedulePersist = useCallback(() => {
@@ -3320,7 +3328,7 @@ export function MarpPanel({
                 <div className="mp-pane-head">
                   <div className="mp-pane-title"><span className="mp-chat-mark" aria-hidden="true">✦</span> Agent chat</div>
                   <span className={`mp-agent-state ${chats.active?.running ? 'is-running' : ''}`} aria-live="polite">
-                    {chats.active?.running ? 'Working' : chats.active?.ready ? 'Ready' : chats.active?.state === 'error' ? 'Unavailable' : 'Starting…'}
+                    {chats.active?.running ? 'Working' : chats.active?.ready ? 'Ready' : chats.active?.warming ? t('agentPreparing') : chats.active?.state === 'error' ? 'Unavailable' : 'Starting…'}
                   </span>
                 </div>
                 <div className="mp-chat-context" title={deck.path}>
@@ -3335,12 +3343,17 @@ export function MarpPanel({
                   </div>
                 ) : (
                   <div className="mp-chat-native-state" role="status">
-                    {chats.active?.error ? `The deck agent could not start: ${chats.active.error}` : 'Starting the deck agent…'}
+                    {chats.active?.error ? (
+                      <>
+                        <span>{`The deck agent could not start: ${chats.active.error}`}</span>
+                        <button type="button" className="mp-quiet-button" onClick={() => { void chats.retry(deck.path) }}>{t('retry')}</button>
+                      </>
+                    ) : chats.active?.warming ? t('agentWarming') : 'Starting the deck agent…'}
                   </div>
                 )}
               </section>
             ) : (
-              <AgentChat chats={chats} deck={deck} engine={chats.engine} onCancel={chats.cancel} onPrompt={chats.prompt} />
+              <AgentChat chats={chats} deck={deck} engine={chats.engine} onCancel={chats.cancel} onPrompt={chats.prompt} labels={warmingLabels} />
             )}
           </div>}
         </div>
@@ -3611,7 +3624,7 @@ export function MarpPanel({
                     ) : (
                       <>
                         <Spin />
-                        <span>{newDeckAgent.state === 'starting' ? t('startingDeckAgent') : t('loadingAgent')}</span>
+                        <span>{newDeckAgent.state === 'starting' ? t('startingDeckAgent') : newDeckAgent.state === 'warming' ? t('agentWarming') : t('loadingAgent')}</span>
                       </>
                     )}
                   </div>

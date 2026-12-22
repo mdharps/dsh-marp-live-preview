@@ -55,10 +55,19 @@ const testBridgeSource = await esbuild.build({
 })
 const bundledChromium = process.env.LOCALAPPDATA + '/ms-playwright/chromium-1248/chrome-win64/chrome.exe'
 const executablePath = process.env.MARP_TEST_CHROME ?? await fs.access(bundledChromium).then(() => bundledChromium).catch(() => undefined)
-const browser = await chromium.launch({ executablePath, headless: true, timeout: 30_000 })
+const browser = await chromium.launch({
+  executablePath,
+  headless: true,
+  timeout: 30_000,
+  // Keep carousel/scroll animations ticking when the headless page is not the
+  // foreground window; Windows otherwise occasionally throttles rAF and makes
+  // timing-sensitive visual checks flaky.
+  args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+})
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 const page = await context.newPage()
+await page.bringToFront()
 page.setDefaultTimeout(8000)
 const errors = []
 const consoleErrors = []
@@ -129,6 +138,22 @@ const fakeGit = {
 const exportCalls = []
 let fakeExportFailures = 0
 const fakeExportWrittenFormats = new Set()
+// The optional chat bridge below uses the real client hooks. Readiness is a
+// Host operation, so hold its completion for the two gate checks (an existing
+// deck chat and the first New deck window) while the browser proves the
+// composer is still unavailable. Every other readiness turn resolves at once.
+const warmupCalls = []
+let warmupHeld = true
+const warmupWaiters = []
+const releaseWarmups = () => {
+  warmupHeld = false
+  while (warmupWaiters.length > 0) warmupWaiters.shift()()
+}
+const warmSession = async (sessionId) => {
+  warmupCalls.push(sessionId)
+  if (warmupHeld) await new Promise((resolve) => warmupWaiters.push(resolve))
+  return { ok: true, warmed: true }
+}
 const fakeExportService = {
   async exportDeck(payload) {
     exportCalls.push({ path: payload.path, format: payload.format, contentLength: typeof payload.content === 'string' ? payload.content.length : null, content: payload.content })
@@ -170,6 +195,7 @@ const fakeExportService = {
 const handler = createMarpPreviewHandler({
   getWorkspaces: () => workspaces,
   initialHomeWorkspaceId: null,
+  warmSession,
   openTerminal: async (directory) => {
     if (terminalFailure) throw terminalFailure
     terminalCalls.push(directory)
@@ -430,13 +456,20 @@ try {
     }
     return { editor: rect('mp-editor-pane'), preview: rect('mp-preview-pane'), chat: rect('mp-chat-pane') }
   })
-  const activeSlideBox = await page.frameLocator('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)').locator('.marp-slide-shell.is-active').boundingBox()
+  // The preview animates from its loading scale to the fitted slide; wait
+  // for the large settled slide before recording the default layout.
+  let activeSlideBox = null
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    activeSlideBox = await page.frameLocator('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)').locator('.marp-slide-shell.is-active').boundingBox()
+    if (activeSlideBox && activeSlideBox.width > 620 && activeSlideBox.height > 350) break
+    await page.waitForTimeout(100)
+  }
   const stackedLayout = layout.preview.width >= 950 && layout.editor.width >= 950 && layout.preview.height > 360 && layout.editor.height > 260 &&
     layout.chat.width >= 280 && layout.chat.height > 700 && Math.abs(layout.preview.left - layout.editor.left) <= 1 &&
     layout.preview.top < layout.editor.top && layout.preview.bottom <= layout.editor.top + 1 &&
     layout.chat.left >= layout.preview.right - 1 && layout.chat.top <= layout.preview.top + 1 && layout.chat.bottom >= layout.editor.bottom - 1 &&
     activeSlideBox.width > 620 && activeSlideBox.height > 350
-  assert.equal(stackedLayout, true, 'Preview must be above the editor, with chat on the right and a large single slide')
+  assert.equal(stackedLayout, true, `Preview must be above the editor, with chat on the right and a large single slide: ${JSON.stringify({ layout, activeSlideBox })}`)
   record('S22 default workspace is a large single-slide preview above the editor with chat in a right column', stackedLayout,
     JSON.stringify({ preview: layout.preview, editor: layout.editor, chat: layout.chat, activeSlide: activeSlideBox }))
   const readCarouselState = () => page.frameLocator('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)').locator('body').evaluate((body) => {
@@ -480,6 +513,21 @@ try {
       previewState.rootOverflowX === 'auto' && previewState.rootScrollWidth > previewState.rootClientWidth &&
       previewState.bodyOverflowY === 'hidden' && previewState.documentScrollHeight <= previewState.documentClientHeight + 1 &&
       previewState.rootDisplay === 'flex', JSON.stringify(previewState))
+  const waitForCarousel = async (predicate, timeout = 5000) => {
+    const deadline = Date.now() + timeout
+    let state = await readCarouselState()
+    let stable = 0
+    while (Date.now() < deadline) {
+      const next = await readCarouselState()
+      if (next.centerDelta <= 1 && predicate(next)) {
+        stable += 1
+        if (stable >= 2) return next
+      } else stable = 0
+      state = next
+      await page.waitForTimeout(120)
+    }
+    return state
+  }
   await panel.getByRole('button', { name: 'Next slide', exact: true }).click()
   await page.waitForFunction(() => document.querySelector('.mp-slide-count')?.textContent.includes('Slide 2 of 8'), undefined, { timeout: 3000 })
   await page.waitForTimeout(350)
@@ -511,7 +559,7 @@ try {
   const focusBeforeWheel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName || '')
   await page.mouse.wheel(0, 560)
   await page.waitForTimeout(600)
-  const oneWheel = await readCarouselState()
+  const oneWheel = await waitForCarousel((state) => state.activeIndex === 2)
   const oneWheelCode = await editorAlignment(oneWheel.activeIndex)
   const focusAfterWheel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName || '')
   record('S30 a vertical two-finger/wheel gesture over the preview moves one slide right, recentres it and updates the code underneath to that same slide',
@@ -524,15 +572,14 @@ try {
     element.scrollLeft += 120
     element.dispatchEvent(new Event('scroll'))
   })
-  await page.waitForTimeout(450)
-  const recentred = await readCarouselState()
+  await page.waitForTimeout(150)
+  const recentred = await waitForCarousel((state) => state.activeIndex === 2)
   record('S30b stopping off-centre recentres the same slide and leaves the code aligned',
     recentred.activeIndex === 2 && recentred.centerDelta <= 1 && (await editorAlignment(recentred.activeIndex)).ok,
     JSON.stringify({ active: recentred.activeIndex, centerDelta: recentred.centerDelta, scrollLeft: recentred.scrollLeft }))
   const fastStart = recentred.activeIndex
   for (let step = 0; step < 3; step += 1) await page.mouse.wheel(0, 560)
-  await page.waitForTimeout(1000)
-  const fastState = await readCarouselState()
+  const fastState = await waitForCarousel((state) => state.activeIndex >= fastStart + 2 && state.activeIndex === state.mostVisibleIndex)
   const fastCode = await editorAlignment(fastState.activeIndex)
   record('S30c fast scrolling crosses several slides; after it settles the most-visible slide centres and the code follows it',
     fastState.activeIndex >= fastStart + 2 && fastState.activeIndex === fastState.mostVisibleIndex &&
@@ -543,14 +590,12 @@ try {
   const previousNeighbor = page.frameLocator('.mp-preview-stage iframe.mp-iframe:not(.mp-iframe-pending)').locator(`.marp-slide-shell[data-slide-index="${fastState.activeIndex - 1}"]`)
   const neighborBox = await previousNeighbor.boundingBox()
   await page.mouse.click(neighborBox.x + neighborBox.width * 0.92, neighborBox.y + neighborBox.height * 0.5)
-  await page.waitForTimeout(450)
-  const neighborState = await readCarouselState()
+  const neighborState = await waitForCarousel((state) => state.activeIndex === fastState.activeIndex - 1)
   record('S30d clicking a neighbouring mini slide selects it and aligns the source', neighborState.activeIndex === fastState.activeIndex - 1 &&
     neighborState.centerDelta <= 1 && (await editorAlignment(neighborState.activeIndex)).ok,
     JSON.stringify({ previous: fastState.activeIndex, clicked: neighborState.activeIndex, centerDelta: neighborState.centerDelta }))
   await page.mouse.wheel(-560, 0)
-  await page.waitForTimeout(600)
-  const horizontalState = await readCarouselState()
+  const horizontalState = await waitForCarousel((state) => state.activeIndex === neighborState.activeIndex - 1)
   record('S30e a horizontal two-finger deltaX gesture also scrolls to the left neighbour and keeps the code aligned',
     horizontalState.activeIndex === neighborState.activeIndex - 1 && horizontalState.centerDelta <= 1 &&
       (await editorAlignment(horizontalState.activeIndex)).ok,
@@ -794,6 +839,20 @@ try {
     id, title: record.title, running: record.session.snapshot.getSnapshot().running, prompts: record.prompts,
   })))
   await page.waitForTimeout(700)
+  for (let attempt = 0; attempt < 40 && warmupCalls.length === 0; attempt += 1) await page.waitForTimeout(100)
+  const warmingUi = await page.evaluate(() => ({
+    disabled: document.querySelector('#mp-agent-prompt')?.disabled === true,
+    sendDisabled: document.querySelector('.mp-chat-send')?.disabled === true,
+    text: document.querySelector('.mp-chat-pane')?.innerText ?? '',
+  }))
+  const warmingSessions = await chatSessions()
+  record('S24b the deck chat starts its readiness turn immediately: AGENTS.md is being read and the composer is locked before any prompt',
+    warmupCalls.length === 1 && warmupCalls[0] === warmingSessions[0]?.id &&
+      warmingSessions.every((item) => item.prompts.length === 0) &&
+      warmingUi.disabled && warmingUi.sendDisabled && warmingUi.text.includes('Reading AGENTS.md') &&
+      warmingUi.text.includes('The composer unlocks'),
+    JSON.stringify({ warmupCalls: warmupCalls.length, session: warmingSessions[0]?.id, disabled: warmingUi.disabled, sendDisabled: warmingUi.sendDisabled, text: warmingUi.text.slice(0, 180) }))
+  releaseWarmups()
   await chatPane.getByText('Ready', { exact: true }).waitFor({ timeout: 5000 })
   record('S25 chat is ready for the open deck in the third pane', await chatInput.isEnabled())
   await chatInput.fill('slow task A')
@@ -1232,6 +1291,7 @@ try {
     if (request.url().startsWith(origin)) newDeckRequests.push(new URL(request.url()).pathname)
   }
   page.on('request', recordNewDeckRequest)
+  warmupHeld = true
   await newDeckButton.click()
   const newDeckDialog = page.getByRole('dialog', { name: 'New deck' })
   await newDeckDialog.waitFor({ timeout: 3000 })
@@ -1240,6 +1300,7 @@ try {
   const sessionsAfterNewDeck = await chatSessions()
   const freshSession = sessionsAfterNewDeck.find((item) => !sessionsBeforeNewDeck.some((old) => old.id === item.id))
   await page.waitForTimeout(250)
+  for (let attempt = 0; attempt < 40 && !warmupCalls.includes(freshSession?.id); attempt += 1) await page.waitForTimeout(100)
   const freshDraftRequests = await page.evaluate((id) => window.__MarpTestControls.draftInitializations.filter((entry) => entry.sessionId === id), freshSession?.id ?? null)
   const freshSessionRecord = freshSession ? await page.evaluate((id) => {
     const record = window.__MarpTestControls.sessions.get(id)
@@ -1266,10 +1327,12 @@ try {
       (await page.locator('#mp-newdeck-path').count()) === 0 && (await page.getByRole('button', { name: 'Create and open', exact: true }).count()) === 0 &&
       !newDeckRequests.some((pathname) => /\/(?:new-deck|save|render|terminal|watch)$/.test(pathname)),
     JSON.stringify({ overlayFillsRoot, backdropInert, freshSession: freshSessionRecord, filesUnchanged: treeAfterNewDeck === treeBeforeNewDeck, requests: newDeckRequests }))
-  record('S32a New deck opens with the standard DSH composer and seeds no plugin instructions; AGENTS.md comes from DSH workspace loading',
-    freshDraftRequests.length === 0 && freshSessionRecord?.prompts === 0 && freshSessionRecord?.blank === true &&
+  record('S32a New deck immediately starts the same AGENTS.md readiness turn; input stays unavailable before any prompt and no plugin instructions are seeded',
+    warmupCalls.includes(freshSession?.id) && freshDraftRequests.length === 0 && freshSessionRecord?.prompts === 0 && freshSessionRecord?.blank === true &&
       (await editor.inputValue()) === deckBeforeNewDeck,
-    JSON.stringify({ sessionId: freshSession?.id, draftInitializations: freshDraftRequests.length, sentPrompts: freshSessionRecord?.prompts }))
+    JSON.stringify({ sessionId: freshSession?.id, warmupCalls: warmupCalls.length, warmupQueued: warmupCalls.includes(freshSession?.id), draftInitializations: freshDraftRequests.length, sentPrompts: freshSessionRecord?.prompts }))
+  releaseWarmups()
+  await page.waitForTimeout(250)
   await newDeckDialog.getByRole('button', { name: /Back to preview/ }).click()
   await page.waitForFunction(() => !document.querySelector('.mp-agent-window'))
   const closedState = await page.evaluate(() => ({ header: document.querySelector('.mp-topbar')?.hasAttribute('inert'), content: document.querySelector('.mp-content')?.hasAttribute('inert') }))

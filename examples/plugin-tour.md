@@ -121,11 +121,12 @@ Choose **Export** beside the open decks:
 
 **New deck** opens a fresh DSH coding-agent window beside your workspace.
 
-- The standard DSH composer opens blank: the plugin adds no instructions and DSH loads the workspace `AGENTS.md` itself.
+- First the window reads the repository guidance: a readiness turn points the agent at `AGENTS.md` (including nested files) and the composer stays locked until the agent finishes.
+- The standard DSH composer then opens blank: the plugin seeds no task instructions.
 - A new Marp `.md` deck opens automatically in Split.
 - A new worksheet `.pdf` appears as a PDF preview beside the coding chat, with no source code shown.
 
-Opening **New deck** creates no file. Type your own request and press Send.
+Opening **New deck** creates no file. Once **Ready** appears, type your own request and press Send.
 
 ---
 

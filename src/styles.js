@@ -925,7 +925,7 @@ html[data-platform='darwin'] .mp-topbar {
 .mp-chat-pane .mp-pane-head { padding-inline: 12px; }
 .mp-chat-native { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .mp-chat-native > * { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.mp-chat-native-state { flex: 1 1 auto; display: grid; place-items: center; padding: 18px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.5; text-align: center; }
+.mp-chat-native-state { flex: 1 1 auto; display: grid; place-items: center; gap: 6px; padding: 18px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.5; text-align: center; }
 .mp-chat-mark { color: var(--dsw-alias-brand-primary); }
 .mp-agent-state { color: var(--dsw-alias-label-secondary); font-size: 10px; white-space: nowrap; }
 .mp-agent-state.is-running { color: #278455; font-weight: 600; }

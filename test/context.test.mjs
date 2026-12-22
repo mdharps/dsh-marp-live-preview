@@ -17,11 +17,13 @@ async function contextHost(t) {
   const listeners = []
   const promptContexts = []
   const routes = []
+  const agents = new Map()
   const ctx = {
     effect(fn) { return fn() },
     logger: { error() {} },
     webServer: { register(route) { routes.push(route); return () => {} } },
     get(name) { return name === 'workspaceRegistry' ? { list: () => workspaces } : undefined },
+    agents: { get: (sessionId) => agents.get(sessionId) },
     on(event, listener) { listeners.push([event, listener]); return () => {} },
     systemPrompt: { context(definition) { promptContexts.push(definition); return () => {} } },
   }
@@ -42,12 +44,12 @@ async function contextHost(t) {
     body: JSON.stringify({ workspaceId: 'workspace-a' }),
   })
   assert.equal(chosen.status, 200)
-  return { endpoint, listeners, promptContexts, workspace, deckFile }
+  return { endpoint, listeners, promptContexts, workspace, deckFile, agents }
 }
 
 test('the Host entry registers no prompt context, agent hook or synthetic user-message interceptor', async (t) => {
   const { listeners, promptContexts } = await contextHost(t)
-  assert.deepEqual(inject, ['webServer'], 'the plugin must not depend on DSH prompt assembly')
+  assert.deepEqual(inject, ['webServer', 'agents'], 'the plugin uses agents only for the readiness turn, not prompt assembly')
   assert.deepEqual(listeners, [], 'the plugin must not register agent/pre-step or other agent listeners')
   assert.deepEqual(promptContexts, [], 'the plugin must not add runtime or system prompt context')
 })
@@ -67,4 +69,47 @@ test('the removed session-context endpoint is not exposed; only explicit home/de
   const deck = await (await fetch(`${endpoint}/api/marp-preview/deck?path=${encodeURIComponent(deckFile)}`)).json()
   assert.equal(deck.ok, true)
   assert.equal(deck.deck.name, 'demo.md')
+})
+
+test('the warmup endpoint runs the readiness turn before the client exposes input and reports missing sessions', async (t) => {
+  const { endpoint, agents } = await contextHost(t)
+  const messages = []
+  const events = []
+  agents.set('session-one', {
+    session: {
+      get seq() { return events.length },
+      snapshotEvents(fromSeq = 0) { return events.filter((event) => event.seq >= fromSeq) },
+    },
+    followup(message) {
+      messages.push(message)
+      events.push({ seq: events.length, type: 'user/message', data: message })
+      events.push({ seq: events.length, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
+    },
+    async whenIdle() { await Promise.resolve() },
+  })
+  const response = await fetch(`${endpoint}/api/marp-preview/session-warmup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId: 'session-one' }),
+  })
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { ok: true, warmed: true })
+  assert.equal(messages.length, 1)
+  assert.equal(messages[0].source.kind, 'marp-live-warmup')
+  assert.match(messages[0].content[0].text, /AGENTS\.md/)
+
+  const missing = await fetch(`${endpoint}/api/marp-preview/session-warmup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId: 'not-a-session' }),
+  })
+  assert.equal(missing.status, 404)
+  assert.equal((await missing.json()).code, 'session_not_found')
+  const invalid = await fetch(`${endpoint}/api/marp-preview/session-warmup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId: '' }),
+  })
+  assert.equal(invalid.status, 400)
+  assert.equal((await invalid.json()).code, 'invalid_session')
 })

@@ -1,8 +1,9 @@
 import { createMarpPreviewHandler } from './lib/api.js'
 import { API_PREFIX } from './lib/deck-service.js'
+import { createAgentWarmup } from './lib/agent-warmup.js'
 
 /** @type {string[]} */
-export const inject = ['webServer']
+export const inject = ['webServer', 'agents']
 
 /**
  * Host half of the Marp live preview.
@@ -17,6 +18,9 @@ export const inject = ['webServer']
 export function apply(ctx) {
   const handler = createMarpPreviewHandler({
     initialHomeWorkspaceId: null,
+    warmSession: createAgentWarmup({
+      getAgent: (sessionId) => ctx.agents.get(sessionId),
+    }),
     getWorkspaces: () => {
       const registry = ctx.get('workspaceRegistry')
       const registered = typeof registry?.list === 'function' ? registry.list() : []
@@ -60,9 +64,10 @@ export function apply(ctx) {
     'marp-live-preview: authenticated API routes',
   )
 
-  // The deck chat is an untouched native DSH conversation. The plugin supplies
-  // no prompt context, user-message hook, addressee wrapper or seeded prompt.
-  // Sessions are created with the deck's workspaceId, so DSH's built-in
-  // agent-instructions source reads the workspace AGENTS.md chain on the first
-  // request; the plugin does not duplicate or supplement it here.
+  // The deck chat is a native DSH conversation. Before the composer is exposed,
+  // the client asks this Host to run one plugin-owned readiness turn; DSH's
+  // built-in agent-instructions source loads the workspace AGENTS.md chain for
+  // that first request and the agent reads/obeys it before any user input.
+  // There is no prompt context, user-message hook, addressee wrapper or seeded
+  // New deck brief here.
 }

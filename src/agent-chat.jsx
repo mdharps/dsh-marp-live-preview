@@ -1,5 +1,50 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 const h = React.createElement
+const SESSION_WARMUP_ENDPOINT = '/api/marp-preview/session-warmup'
+
+/**
+ * Ask the Host to run the plugin-owned readiness turn for one fresh Session.
+ * The caller keeps its composer/reference hidden until this resolves: the agent
+ * gets the workspace AGENTS.md first, reads and follows it, and only then can
+ * the user type. DSH's built-in agent-instructions source supplies the guide;
+ * this request only points the agent at it and supplies no slide instructions.
+ * @param {string} sessionId
+ * @param {string} [failedMessage]
+ */
+async function prepareAgentForInput(sessionId, failedMessage = '') {
+  const response = await fetch(SESSION_WARMUP_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId }),
+  })
+  let payload = {}
+  try { payload = await response.json() } catch { /* a plain error status is still useful */ }
+  if (!response.ok || payload?.ok === false) {
+    throw new Error(payload?.message || failedMessage || `The agent could not finish reading AGENTS.md (HTTP ${response.status}).`)
+  }
+  return true
+}
+
+/**
+ * Use DSH's per-session composer block when the native Conversation can honour
+ * it. This keeps the composer inert while the readiness turn streams (and lets
+ * the user see/answer any tool approval in the live transcript). Hosts without
+ * the block API fall back to withholding the Conversation until readiness.
+ * @param {any} conversation
+ * @param {string} sessionId
+ * @param {string | null} reason
+ * @returns {boolean} whether a block was raised or cleared
+ */
+function setComposerBlock(conversation, sessionId, reason) {
+  const blocks = conversation?.blocks
+  if (!sessionId || !blocks || typeof blocks.set !== 'function') return false
+  try {
+    blocks.set(sessionId, reason ? { reason } : undefined)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /**
  * Each deck owns one ordinary DSH session via ctx.sessions.retain + the real
@@ -60,12 +105,14 @@ function receiveMessages(eventSource) {
  * the visible transcript only; the other retainer/session keeps receiving events
  * and running its turn. Unmounting the plugin releases references, not work.
  */
-export function useDeckChats(bridge, deck, nativeChat = false) {
-  const { sessions, remotes, dirs } = bridge ?? {}
+export function useDeckChats(bridge, deck, nativeChat = false, labels = {}) {
+  const { sessions, remotes, dirs, conversation } = bridge ?? {}
   const [chats, setChats] = useState({})
   const [tick, setTick] = useState(0)
   const attachedRef = useRef(new Map())
   const adoptedSessionRef = useRef(new Map())
+  const labelsRef = useRef(labels)
+  labelsRef.current = labels
   const deckRef = useRef(deck)
   deckRef.current = deck
   const ready = Boolean(sessions && remotes?.session)
@@ -90,7 +137,7 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
       deck: active?.workspaceId ? { path, workspaceId: active.workspaceId, relativePath: active.relativePath } : null,
     }
     attachedRef.current.set(path, chat)
-    setChats((all) => ({ ...all, [path]: { ...all[path], path, state: 'starting', ready: false, error: '' } }))
+    setChats((all) => ({ ...all, [path]: { ...all[path], path, state: 'starting', ready: false, warming: true, reference: null, error: '' } }))
     chat.promise = (async () => {
       try {
         const workspaceId = chat.deck?.workspaceId
@@ -99,7 +146,8 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
         // deck so the right-side chat continues the very same Host Session.
         // Otherwise create a unique session rather than reusing the generic
         // blank session: this is what lets two decks have two active agents.
-        const id = adoptedSessionRef.current.get(path)
+        const adoptedId = adoptedSessionRef.current.get(path)
+        const id = adoptedId
           ?? await sessions.create({ workspaceId, sessionId: globalThis.crypto.randomUUID() })
         if (attachedRef.current.get(path) !== chat) return null
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
@@ -111,12 +159,56 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
         }
         const session = reference.binding.session
         chat.session = session
+        chat.sessionId = id
+        // New deck already ran this before handing its Session to the deck
+        // chat; every other deck chat warms its fresh Session here. Keep the
+        // Conversation unmounted until the readiness turn has completed, so
+        // the composer cannot accept a prompt (or race AGENTS.md).
+        if (!adoptedId) {
+          const blockReason = labelsRef.current?.preparing || 'Reading AGENTS.md…'
+          chat.composerBlocked = setComposerBlock(conversation, id, blockReason)
+          setChats((all) => all[path] ? {
+            ...all,
+            [path]: {
+              ...all[path], path, state: 'warming', ready: false, warming: true,
+              reference: chat.composerBlocked ? reference : null, error: '',
+            },
+          } : all)
+          try {
+            await prepareAgentForInput(id, labelsRef.current?.failed)
+          } catch (error) {
+            if (chat.composerBlocked) {
+              setComposerBlock(conversation, id, null)
+              chat.composerBlocked = false
+            }
+            if (attachedRef.current.get(path) === chat) attachedRef.current.delete(path)
+            try { chat.dispose?.() } catch { /* already disposed */ }
+            try { reference.release() } catch { /* already released */ }
+            setChats((all) => all[path] ? {
+              ...all,
+              [path]: {
+                ...all[path], path, state: 'error', ready: false, warming: false, reference: null,
+                error: error?.message || String(error),
+              },
+            } : all)
+            return null
+          }
+          if (chat.composerBlocked) {
+            setComposerBlock(conversation, id, null)
+            chat.composerBlocked = false
+          }
+          if (attachedRef.current.get(path) !== chat) {
+            reference.release()
+            return null
+          }
+        }
         const sync = () => {
           const snap = session.getSnapshot()
           const next = {
             path,
             sessionId: id,
             ready: true,
+            warming: false,
             reference,
             state: snap.running ? 'running' : 'ready',
             running: Boolean(snap.running),
@@ -131,7 +223,7 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
             // Session notifications fire for every incremental message update,
             // so keep the surrounding Marp panel still unless a field this
             // component actually displays (ready/running/error/…) changed.
-            if (previous?.ready === true && previous.sessionId === id && previous.reference === reference &&
+            if (previous?.ready === true && previous.sessionId === id && previous.reference === reference && previous.warming === false &&
                 previous.running === next.running && previous.state === next.state && previous.openState === next.openState &&
                 previous.error === next.error && previous.title === next.title && previous.deck === next.deck) return all
             return { ...all, [path]: { ...previous, ...next } }
@@ -158,13 +250,33 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
         try { chat.reference?.release() } catch { /* already released */ }
         setChats((all) => ({
           ...all,
-          [path]: { ...all[path], path, state: 'error', ready: false, error: error?.message || String(error) },
+          [path]: { ...all[path], path, state: 'error', ready: false, warming: false, reference: null, error: error?.message || String(error) },
         }))
         return null
       }
     })()
     return chat.promise
-  }, [ready, sessions, remotes, dirs, nativeChat, observeEvents])
+  }, [ready, sessions, remotes, dirs, conversation, nativeChat, observeEvents])
+
+  /** Discard a failed start and try a completely fresh Session for this deck. */
+  const retry = useCallback((path) => {
+    const chat = attachedRef.current.get(path)
+    if (chat) {
+      if (chat.composerBlocked && chat.sessionId) setComposerBlock(conversation, chat.sessionId, null)
+      try { chat.dispose?.() } catch { /* already disposed */ }
+      try { chat.disposeEvents?.() } catch { /* already disposed */ }
+      try { chat.disposeModel?.() } catch { /* already disposed */ }
+      try { chat.reference?.release?.() } catch { /* already released */ }
+    }
+    attachedRef.current.delete(path)
+    setChats((all) => {
+      if (!all[path]) return all
+      const next = { ...all }
+      delete next[path]
+      return next
+    })
+    return getChat(path)
+  }, [conversation, getChat])
 
   useEffect(() => {
     if (!ready || !deckPath) return
@@ -173,13 +285,14 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
 
   useEffect(() => () => {
     for (const chat of attachedRef.current.values()) {
+      if (chat.composerBlocked && chat.sessionId) setComposerBlock(conversation, chat.sessionId, null)
       chat.dispose?.()
       chat.disposeEvents?.()
       chat.disposeModel?.()
       chat.reference?.release?.()
     }
     attachedRef.current.clear()
-  }, [])
+  }, [conversation])
 
   const active = deckPath ? chats[deckPath] ?? { path: deckPath, ready: false } : null
   const engine = useMemo(() => {
@@ -250,6 +363,7 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
     ensure,
     adoptSession,
     dismissError,
+    retry,
     sync: notify,
   }
 }
@@ -265,13 +379,15 @@ export function useDeckChats(bridge, deck, nativeChat = false) {
  * A newly created deck can adopt this session ID through useDeckChats() so
  * the right-hand deck chat continues the same conversation.
  */
-export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
+export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', labels = {}) {
   const { sessions, conversation } = bridge ?? {}
   const promptRef = useRef(initialPrompt)
   promptRef.current = initialPrompt
+  const labelsRef = useRef(labels)
+  labelsRef.current = labels
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({
-    ready: false, state: 'idle', running: false, sessionId: null, reference: null,
+    ready: false, warming: false, state: 'idle', running: false, sessionId: null, reference: null,
     workspaceId: null, error: '', settled: 0,
   })
   const draftRef = useRef(null)
@@ -280,35 +396,63 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
     if (!active) return undefined
     if (!sessions) {
       setState({
-        ready: false, state: 'error', running: false, sessionId: null, reference: null,
+        ready: false, warming: false, state: 'error', running: false, sessionId: null, reference: null,
         workspaceId: workspaceId ?? null, error: 'The DSH chat service is not available in this profile.', settled: 0,
       })
       return undefined
     }
     if (!workspaceId) {
       setState({
-        ready: false, state: 'starting', running: false, sessionId: null, reference: null,
+        ready: false, warming: false, state: 'starting', running: false, sessionId: null, reference: null,
         workspaceId: null, error: '', settled: 0,
       })
       return undefined
     }
     let disposed = false
     const draft = {
-      workspaceId, reference: null, session: null, settleCount: 0, wasRunning: false,
-      sync: null, dispose: null,
+      workspaceId, reference: null, session: null, sessionId: null, composerBlocked: false,
+      settleCount: 0, wasRunning: false, sync: null, dispose: null,
     }
     draftRef.current = draft
     setState({
-      ready: false, state: 'starting', running: false, sessionId: null, reference: null,
+      ready: false, warming: false, state: 'starting', running: false, sessionId: null, reference: null,
       workspaceId, error: '', settled: 0,
     })
     void (async () => {
       try {
         const id = await sessions.create({ workspaceId, sessionId: globalThis.crypto.randomUUID() })
         if (disposed || draftRef.current !== draft) return
+        draft.sessionId = id
+        setState((previous) => ({ ...previous, sessionId: id, state: 'warming', warming: true, error: '' }))
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
         draft.reference = reference
         await reference.ready
+        if (disposed || draftRef.current !== draft) {
+          reference.release()
+          return
+        }
+        // Keep the composer inert until the agent has received AGENTS.md and
+        // finished its readiness turn. The native Conversation can stay mounted
+        // with DSH's composer block so progress and any tool approvals remain
+        // visible; without the block API the reference stays withheld instead.
+        draft.composerBlocked = setComposerBlock(conversation, id, labelsRef.current?.preparing || 'Reading AGENTS.md…')
+        setState((previous) => ({
+          ...previous, sessionId: id, state: 'warming', warming: true, error: '',
+          reference: draft.composerBlocked ? reference : null,
+        }))
+        try {
+          await prepareAgentForInput(id, labelsRef.current?.failed)
+        } catch (error) {
+          if (draft.composerBlocked) {
+            setComposerBlock(conversation, id, null)
+            draft.composerBlocked = false
+          }
+          throw error
+        }
+        if (draft.composerBlocked) {
+          setComposerBlock(conversation, id, null)
+          draft.composerBlocked = false
+        }
         if (disposed || draftRef.current !== draft) {
           reference.release()
           return
@@ -331,6 +475,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
           draft.wasRunning = running
           const next = {
             ready: true,
+            warming: false,
             state: running ? 'running' : 'ready',
             running,
             sessionId: id,
@@ -340,6 +485,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
             settled: draft.settleCount,
           }
           setState((previous) => previous.ready === true && previous.sessionId === id && previous.reference === reference &&
+            previous.warming === false &&
             previous.running === next.running && previous.error === next.error && previous.settled === next.settled &&
             previous.workspaceId === next.workspaceId ? previous : next)
         }
@@ -347,11 +493,18 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
         draft.dispose = session.subscribe(sync)
         sync()
       } catch (error) {
-        if (disposed || draftRef.current !== draft) return
+        if (draft.composerBlocked && draft.sessionId) {
+          setComposerBlock(conversation, draft.sessionId, null)
+          draft.composerBlocked = false
+        }
+        if (disposed || draftRef.current !== draft) {
+          try { draft.reference?.release?.() } catch { /* already released */ }
+          return
+        }
         try { draft.reference?.release?.() } catch { /* already released */ }
         draft.reference = null
         setState({
-          ready: false, state: 'error', running: false, sessionId: null, reference: null,
+          ready: false, warming: false, state: 'error', running: false, sessionId: null, reference: null,
           workspaceId, error: error?.message || String(error), settled: 0,
         })
       }
@@ -359,28 +512,34 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '') {
     return () => {
       disposed = true
       if (draftRef.current === draft) draftRef.current = null
+      if (draft.composerBlocked && draft.sessionId) setComposerBlock(conversation, draft.sessionId, null)
       try { draft.dispose?.() } catch { /* already disposed */ }
       try { draft.reference?.release?.() } catch { /* already released */ }
     }
   }, [active, workspaceId, sessions, conversation, attempt])
 
   const retry = useCallback(() => {
+    if (draftRef.current?.composerBlocked && draftRef.current?.sessionId) {
+      setComposerBlock(conversation, draftRef.current.sessionId, null)
+      draftRef.current.composerBlocked = false
+    }
     try { draftRef.current?.dispose?.() } catch { /* already disposed */ }
     try { draftRef.current?.reference?.release?.() } catch { /* already released */ }
     draftRef.current = null
     setAttempt((value) => value + 1)
-  }, [])
+  }, [conversation])
 
   const reset = useCallback(() => {
     const draft = draftRef.current
     draftRef.current = null
+    if (draft?.composerBlocked && draft?.sessionId) setComposerBlock(conversation, draft.sessionId, null)
     try { draft?.dispose?.() } catch { /* already disposed */ }
     try { draft?.reference?.release?.() } catch { /* already released */ }
     setState({
-      ready: false, state: 'idle', running: false, sessionId: null, reference: null,
+      ready: false, warming: false, state: 'idle', running: false, sessionId: null, reference: null,
       workspaceId: null, error: '', settled: 0,
     })
-  }, [])
+  }, [conversation])
 
   return { ...state, retry, reset }
 }
@@ -393,13 +552,14 @@ function ChatMessage({ message }) {
   </article>
 }
 
-export function AgentChat({ chats, deck, engine, onPrompt, onCancel }) {
+export function AgentChat({ chats, deck, engine, onPrompt, onCancel, labels = {} }) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [follow, setFollow] = useState(true)
   const scroller = useRef(null)
   const session = chats.sessions[deck?.path] ?? chats.active
+  const warming = !session?.ready || Boolean(session?.warming)
   const messages = engine.messages ?? []
   const model = engine.model
   const runningAgents = Object.values(chats.sessions).filter((item) => item?.running).length
@@ -407,7 +567,7 @@ export function AgentChat({ chats, deck, engine, onPrompt, onCancel }) {
   useEffect(() => { setError('') }, [deck?.path])
   const send = async () => {
     const text = draft.trim()
-    if (!text || !deck || sending || session?.running) return
+    if (!text || !deck || sending || warming || session?.running) return
     setError('')
     setSending(true)
     try { await onPrompt(deck.path, text); setDraft('') }
@@ -417,25 +577,26 @@ export function AgentChat({ chats, deck, engine, onPrompt, onCancel }) {
   return <section className="mp-pane mp-chat-pane" aria-label="Deck agent chat">
     <div className="mp-pane-head">
       <div className="mp-pane-title"><span className="mp-chat-mark" aria-hidden="true">✦</span> Agent chat</div>
-      <span className={`mp-agent-state ${session?.running ? 'is-running' : ''}`} aria-live="polite">{session?.running ? 'Working' : session?.ready ? 'Ready' : session?.state === 'starting' ? 'Starting…' : session?.state === 'error' ? 'Unavailable' : 'New chat'}</span>
+      <span className={`mp-agent-state ${session?.running ? 'is-running' : ''}`} aria-live="polite">{session?.running ? 'Working' : session?.ready ? 'Ready' : warming ? (labels.preparing || 'Preparing…') : session?.state === 'error' ? 'Unavailable' : 'New chat'}</span>
     </div>
     <div className="mp-chat-context" title={deck?.path}>{deck ? `Talking to the agent about ${deck.name}` : 'Open a deck to start a focused agent conversation'}{runningAgents > 1 ? ` · ${runningAgents} agents working` : ''}</div>
     {!chats.available && <div className="mp-chat-notice">The DSH chat service is not loaded in this profile.</div>}
     {!deck && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Pick a deck to start</strong><span>Each deck keeps its own conversation. Agents on other decks keep running when you switch.</span></div>}
     {deck && <div className="mp-chat-transcript" ref={scroller} tabIndex={0} aria-label={`Conversation for ${deck.name}`}>
-      {messages.length === 0 && !session?.error && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Ask for a change to {deck.name}</strong><span>For example: “Add a worked example after this slide” or “Improve the spacing on the practice grid.”</span><span>Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.</span></div>}
+      {warming && !session?.error && <div className="mp-chat-empty mp-chat-warming" role="status"><div className="mp-chat-empty-icon">✦</div><strong>{labels.warming || 'Reading AGENTS.md and preparing the agent…'}</strong><span>The composer unlocks once the agent has read and understood the repository guidance.</span></div>}
+      {messages.length === 0 && !warming && !session?.error && <div className="mp-chat-empty"><div className="mp-chat-empty-icon">✦</div><strong>Ask for a change to {deck.name}</strong><span>For example: “Add a worked example after this slide” or “Improve the spacing on the practice grid.”</span><span>Your agent can use the workspace tools. It shares this project with other chats, so concurrent tasks may change the same files.</span></div>}
       {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
       {session?.running && !messages.some((message) => message.streaming) && <div className="mp-chat-thinking" role="status">The agent is thinking or using tools…</div>}
     </div>}
-    {session?.error && <div className="mp-chat-notice mp-chat-error" role="alert"><span>{session.error}</span><button type="button" onClick={() => { setError(''); chats.dismissError(deck.path) }}>Dismiss</button></div>}
+    {session?.error && <div className="mp-chat-notice mp-chat-error" role="alert"><span>{session.error}</span>{!session?.reference && chats.retry && <button type="button" onClick={() => { setError(''); void chats.retry(deck.path) }}>{labels.retry || 'Retry'}</button>}<button type="button" onClick={() => { setError(''); chats.dismissError(deck.path) }}>Dismiss</button></div>}
     {deck && <form className="mp-chat-compose" onSubmit={(event) => { event.preventDefault(); void send() }}>
       <label className="mp-sr-only" htmlFor="mp-agent-prompt">Message the agent working on {deck.name}</label>
-      <textarea id="mp-agent-prompt" aria-label={`Ask the agent about ${deck.name}`} rows={3} value={draft} disabled={!chats.available || Boolean(session?.running)} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+      <textarea id="mp-agent-prompt" aria-label={`Ask the agent about ${deck.name}`} rows={3} value={draft} disabled={!chats.available || warming || Boolean(session?.running)} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() }
-      }} placeholder={session?.running ? 'The agent is working. You can switch to another deck and start a parallel task.' : 'Ask the agent about this deck…'} />
+      }} placeholder={warming ? (labels.warming || 'Reading AGENTS.md and preparing the agent…') : session?.running ? 'The agent is working. You can switch to another deck and start a parallel task.' : 'Ask the agent about this deck…'} />
       {error && <div className="mp-chat-error" role="alert">{error}</div>}
       <div className="mp-chat-actions">
-        {session?.running ? <button type="button" className="mp-chat-stop" onClick={() => { void onCancel(deck.path).catch((cause) => setError(cause.message)) }}>Stop this agent</button> : <button type="submit" className="mp-chat-send" disabled={!draft.trim() || !chats.available || sending}>{sending ? 'Sending…' : 'Send to agent'}</button>}
+        {session?.running ? <button type="button" className="mp-chat-stop" onClick={() => { void onCancel(deck.path).catch((cause) => setError(cause.message)) }}>Stop this agent</button> : <button type="submit" className="mp-chat-send" disabled={!draft.trim() || !chats.available || warming || sending}>{sending ? 'Sending…' : 'Send to agent'}</button>}
         {model?.current ? <span className="mp-chat-model" title="Using the model chosen for this DSH conversation">{model.current.model}</span> : null}
         <span className="mp-chat-shortcut">Enter to send · Shift+Enter for a new line</span>
       </div>
