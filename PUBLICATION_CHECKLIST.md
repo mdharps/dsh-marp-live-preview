@@ -2,9 +2,20 @@
 
 **Published public on 21 December 2026.** The source repository is **`https://github.com/mdharps/dsh-marp-live-preview`** (visibility `public`, default branch `main`, MIT). The npm package `@local/dsh-marp-live-preview` remains `"private": true` and was **not** published to npm. This file is the verification record and the remaining manual follow-ups; it no longer gates a future visibility change.
 
-Current release: **v3.0.0** — privacy-cleaned, blank-first-run home-folder workflow with an optional guided tour. Runtime/bundle commit: `c0e1151` (`client.js` 358,124 bytes LF blob); evidence/docs commits: `693b3d1` and the final publication-record commit on `main` (docs/evidence only).
+Current release: **v3.1.0** — plain native DSH deck chat with no plugin-supplied context, DSH-owned `AGENTS.md` loading, a blank New deck composer, and a scrollable Switch home folder dialog. Runtime/bundle commit: `d3a655b` (`client.js` 355,451 bytes). Previous release: **v3.0.0** (`c0e1151`, evidence `693b3d1`).
 
-## Final status
+## v3.1.0 verification (22 December 2026)
+
+- [x] **All live chat context removed from runtime:** `index.js` no longer injects `systemPrompt` or registers `agent/pre-step`; there is no `<marp-live-context>` synthetic user message, no `marp-live:open-file` runtime context, no `/session-context` endpoint, no addressee wrapper and no seeded New deck prompt. `test/context.test.mjs` asserts the Host registers no prompt contexts, no agent listeners and no session-context route; the removed route returns 404.
+- [x] **Chat is untouched native DSH:** typed prompts are sent verbatim (updated S25 browser check); the Session is still created with the deck workspace's `workspaceId`, so DSH's own `agent-instructions` loads the workspace `AGENTS.md` chain for the first request and discovers nested `AGENTS.md` files through normal file tools. The plugin adds no prompt context or instruction of its own.
+- [x] **Switch home folder scroll fix:** the overlay card is bounded to the panel height and the folder `<ul>` is the scroll container (`overflow-y: auto`, `min-height: 0`, no page/overlay overflow); narrow-container CSS no longer forces the overlay to page-scroll. New S37a2 opens the dialog with **14 workspaces** at 1440×900: before scrolling, card top/bottom margins 24px, list client height 613px vs scroll height 1068px, last option below the fold; after mouse-wheel scrolling, the last row and its **Use this folder** button are fully visible and enabled. Evidence: `stress/artifacts/home-switch-scrolled.png` and `browser-evidence.json`.
+- [x] **Automated checks on the release tree:** `npm run check` **91/91** Node tests (~93 s), ESLint/syntax clean; `stress/browser-validation.mjs` **69/69** Chromium checks with 0 unexpected console errors; `stress/render-browser-check.mjs` **5/5**. All artifacts and client bundle rebuilt.
+- [x] **Version/manifest:** `package.json` and `package-lock.json` are **3.1.0**; `client.js` rebuilt from source; README/QUICKSTART/tour/locale metadata updated. npm remains private/unpublished.
+- [ ] **Installed-DSH GUI live smoke of v3.1.0:** not performed for this patch. The new-chat context removal and the scroll fix are verified by unit/browser checks against the production client and Host handler, not by clicking in the installed Desktop GUI. Sessions created by v3.0.0 keep their old persisted `<marp-live-context>` message in DSH history; open a fresh deck conversation for a clean one.
+
+## v3.0.0 publication record (21 December 2026)
+
+### Final status
 
 - [x] **Public repository:** new clean repository `mdharps/dsh-marp-live-preview` (GitHub ID `1505611913`) is public; anonymous API and web requests return HTTP 200. Metadata: blank-first-run description, homepage `https://github.com/mdharps/dsh-marp-live-preview#quick-start`, eight topics, MIT licence detected, default branch `main`, issues enabled, no forks/network.
 - [x] **Privacy-safe replacement, not publication of the old history.** The former private repository was renamed to **`mdharps/dsh-marp-live-preview-prepublication-archive-20261221`** and left **private** with description “[PRIVATE INTERNAL ARCHIVE — DO NOT PUBLISH]…”. A brand-new private repository under the original name was created from the clean local tree, its history pushed, verified, and only then made public. The archive is anonymous-404; the public repository never contained the old objects. The token lacks `delete_repo`; the owner may delete the private archive manually for final cleanup.
