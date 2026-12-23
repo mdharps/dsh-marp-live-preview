@@ -1,8 +1,8 @@
 # Publication record — Marp live preview for DSH
 
-**Published public on 21 December 2026.** The source repository is **`https://github.com/mdharps/dsh-marp-live-preview`** (visibility `public`, default branch `main`, MIT). The npm package `@local/dsh-marp-live-preview` remains `"private": true` and was **not** published to npm. This file is the verification record and the remaining manual follow-ups; it no longer gates a future visibility change.
+**Published public on 21 December 2026; npm publication on 23 December 2026.** The source repository is **`https://github.com/mdharps/dsh-marp-live-preview`** (visibility `public`, default branch `main`, MIT). The package is published on npm as **`dsh-marp-live-preview`**; first public version **`3.3.0`**. This file is the verification record and the remaining manual follow-ups.
 
-Current release: **v3.3.0** — deck-aware chat panel. `package.json` / `package-lock.json` **3.3.0**; `client.js` rebuilt from `src/client.jsx` (391,907 bytes). Previous releases: **v3.2.1** (`d01797a`, evidence `40e6e48`), **v3.2.0** (`feac7c9`, evidence `c7e1294`), **v3.1.0** (`d3a655b`, evidence `04b6470`), **v3.0.0** (`c0e1151`, evidence `693b3d1`).
+Current release: **v3.3.0** — deck-aware chat panel. `package.json` / `package-lock.json` **3.3.0**; `client.js` rebuilt from `src/client.jsx` (391,900 bytes). Previous releases: **v3.2.1** (`d01797a`, evidence `40e6e48`), **v3.2.0** (`feac7c9`, evidence `c7e1294`), **v3.1.0** (`d3a655b`, evidence `04b6470`), **v3.0.0** (`c0e1151`, evidence `693b3d1`).
 
 ## v3.3.0 verification (22 December 2026)
 
@@ -13,6 +13,14 @@ Current release: **v3.3.0** — deck-aware chat panel. `package.json` / `package
 - [x] **Repo-declared checks:** new `POST`/`GET /api/marp-preview/checks`, `lib/deck-checks.js` + `test/deck-checks.test.mjs` (5 tests: missing manifest, validation, placeholder substitution, pass/fail output, timeout, missing command) and `test/context.test.mjs` route tests. The synthetic browser fixture uses `.marp/checks.json`. Commands run with `shell: false`, cwd = workspace root, bounded output and timeout. The real MarpBasic repo now has `.marp/checks.json` with its type-floor gate.
 - [x] **Automated checks on the release tree:** `npm run check` **104/104** Node tests, ESLint/syntax clean; `node stress/browser-validation.mjs` **77/77** Chromium checks (0 unexpected console errors); `node stress/render-browser-check.mjs` **5/5**. Browser S24b–S24g cover lazy idle, Start, `agentPreset: 'standard'`, mode chip, guidance line, Add deck to prompt, repo checks and the opt-in pre-read; S32/S32a cover New deck's immediate Standard Session without a readiness turn.
 - [ ] **Installed-DSH GUI live smoke of v3.3.0:** pending — this change was verified against the production client bundle and real HTTP handler in Chromium, not clicked in the running Desktop GUI. Host-side `/guidance` and `/checks` routes require the updated Host bundle to be reloaded.
+
+## npm publication (23 December 2026)
+
+- [x] **Package identity:** renamed from `@local/dsh-marp-live-preview` to the unscoped package `dsh-marp-live-preview`, removed `"private": true`, added the author field, and rebuilt the bundle patch and `client.js` around the new name.
+- [x] **Published:** `npm publish --access public` completed for `dsh-marp-live-preview@3.3.0`. Registry `dist-tags.latest` is `3.3.0`; tarball `https://registry.npmjs.org/dsh-marp-live-preview/-/dsh-marp-live-preview-3.3.0.tgz`; shasum `d613c22c1194d48148e1c414dcc7c09fb2b1455e`; 35 files, 473.4 kB packed, 1,258,463 bytes unpacked. The registry briefly showed npm's `0.0.0-stage` placeholder while processing.
+- [x] **Post-publish smoke:** a fresh temporary `npm install --prefix <temp> dsh-marp-live-preview@3.3.0 --ignore-scripts` added 157 packages. The installed Host entry imported with the `apply` function and `inject: ["webServer","agents"]`; the installed `client.js` registers id `dsh-marp-live-preview`; `lib/guidance-probe.js` and `lib/deck-checks.js` are present.
+- [x] **Tests after the rename:** `npm run check` **104/104** Node tests; `node stress/browser-validation.mjs` **77/77** Chromium checks; `node stress/render-browser-check.mjs` **5/5**. One earlier browser run hit a timing flake in the existing carousel check S22 and the immediate rerun passed.
+- [ ] **Installed-DSH GUI after the rename:** pending. The existing Desktop profile still links the old local name; it must be reinstalled under `dsh-marp-live-preview` (or the published package) before the next Host reload.
 
 ## v3.2.1 verification (22 December 2026)
 

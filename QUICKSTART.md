@@ -4,7 +4,7 @@ This guide takes a new user from a GitHub checkout to a working live Marp worksp
 
 **Result:** DSH Desktop gains a **Marp preview** panel. On a fresh profile it is blank until you choose a home folder from the folders registered in DSH. After you choose, the panel shows decks from that one folder only, with a slide carousel, linked Markdown editor and native DSH chat beside it. Your decks stay where they are; the plugin does not copy them.
 
-> The plugin repository is **public** on GitHub; no access request is needed to clone it. Installing locally never publishes the npm package (it stays `"private": true`).
+> The plugin repository is **public** on GitHub and the plugin is published on npm as `dsh-marp-live-preview`. With the DSH CLI you can install it directly into a profile: `dsh plugin --profile <profile> add dsh-marp-live-preview`. The local-clone steps below remain the fully documented alternative, and using the plugin never publishes anything.
 
 ## At a glance
 
@@ -83,7 +83,7 @@ The plugin has **no separate settings page** for choosing a folder. It offers th
 3. Select the **cloned plugin folder** — the one containing `package.json`, `client.js`, `index.js` and the `node_modules` created by `npm ci`.
 4. Ensure the plugin is **enabled**. If you later update it, reload/re-enable it from **Plugins**.
 
-In an environment with the plugin-manager tool, the equivalent is `install_bundle` with the local clone path as the target. This is a **local install**: it does not publish an npm package.
+In an environment with the plugin-manager tool, the equivalent is `install_bundle` with the local clone path as the target. For the published npm package, use the DSH CLI command at the top of this guide (`dsh plugin --profile <profile> add dsh-marp-live-preview`) instead of the local clone steps.
 
 ## 6. First run: choose your deck home
 

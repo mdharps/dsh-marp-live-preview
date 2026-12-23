@@ -324,7 +324,7 @@ try {
   await page.evaluate(async () => {
     const reactModules = await window.__BrowserReactAwait
     const localeModule = await import('data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(document.getElementById('translations').textContent))))
-    const exported = window.__factories['@local/dsh-marp-live-preview']((name) => {
+    const exported = window.__factories['dsh-marp-live-preview']((name) => {
       if (name === 'react') return reactModules.R
       throw new Error('Unexpected module ' + name)
     })

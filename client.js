@@ -1,6 +1,6 @@
 /* Built from src/client.jsx by scripts/build.mjs. */
 window.__ModuleLoader__.load({
-  id: "@local/dsh-marp-live-preview",
+  id: "dsh-marp-live-preview",
   factory(require) {
     const module = { exports: {} };
     const exports = module.exports;
