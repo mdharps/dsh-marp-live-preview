@@ -2719,6 +2719,8 @@ window.__ModuleLoader__.load({
               id = await sessions.fork({ sessionId: template.id });
               created = { id, preset: template.preset };
               warmedByTemplate = true;
+              void remotes?.session?.rename?.({ sessionId: id, title: "New deck" }).catch(() => {
+              });
             } else {
               created = await createDeckChatSession(sessions, remotes, workspaceId);
               id = created.id;

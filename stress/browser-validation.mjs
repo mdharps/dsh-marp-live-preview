@@ -1019,6 +1019,10 @@ const preReadNewDeckDialog = page.getByRole('dialog', { name: 'New deck' })
 await preReadNewDeckDialog.waitFor({ timeout: 3000 })
 await page.waitForFunction((count) => window.__MarpTestControls.sessions.size === count + 1, sessionsBeforePreReadNewDeck.length)
 await page.waitForFunction((count) => window.__MarpTestControls.forks.length > count, forksBeforePreReadNewDeck)
+await page.waitForFunction(() => {
+  const fork = window.__MarpTestControls.forks.at(-1)
+  return Boolean(fork) && window.__MarpTestControls.sessions.get(fork.child)?.title === 'New deck'
+})
 const preReadNewDeck = await page.evaluate((before) => {
   const id = [...window.__MarpTestControls.sessions.keys()].find((sessionId) => !before.includes(sessionId))
   const record = window.__MarpTestControls.sessions.get(id)
@@ -1031,7 +1035,7 @@ const preReadNewDeck = await page.evaluate((before) => {
 }, sessionsBeforePreReadNewDeck)
 record('S24j a New deck window forks only the pristine reading template; it copies no earlier deck-build chat context',
   preReadNewDeck.fork?.source === preReadTemplateId && preReadNewDeck.fork.child === preReadNewDeck.id &&
-    warmupCalls.length === warmupsBeforePreReadNewDeck && preReadNewDeck.prompts === 0 &&
+    preReadNewDeck.title === 'New deck' && warmupCalls.length === warmupsBeforePreReadNewDeck && preReadNewDeck.prompts === 0 &&
     preReadNewDeck.entries.includes('Inherited reading-only guidance context') &&
     !preReadNewDeck.entries.includes('pre-read secret answer') && !preReadNewDeck.entries.includes('Finished pre-read secret answer') &&
     !preReadNewDeck.entries.includes('slow task A') && !preReadNewDeck.entries.includes('Finished A'),

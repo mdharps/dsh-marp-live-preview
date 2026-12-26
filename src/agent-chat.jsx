@@ -734,6 +734,10 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
           id = await sessions.fork({ sessionId: template.id })
           created = { id, preset: template.preset }
           warmedByTemplate = true
+          // The template is named "Marp guidance context"; give the fork its
+          // own neutral title so an open New deck window does not appear in the
+          // sidebar as if it were the archived template.
+          void remotes?.session?.rename?.({ sessionId: id, title: 'New deck' }).catch(() => {})
         } else {
           created = await createDeckChatSession(sessions, remotes, workspaceId)
           id = created.id
