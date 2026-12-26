@@ -2,7 +2,7 @@
   {
     "name": "S00a a fresh profile opens blank: no home or deck is assumed, only the folder chooser is shown, and no deck/files scan is requested",
     "pass": true,
-    "details": "{\"rootState\":\"blank\",\"heading\":\"Choose your deck home\",\"subtitle\":\"Marp live preview works inside one folder of Marp Markdown decks. Pick a folder you have added to DSH. It becomes this panel’s home folder; nothing is copied or created.\",\"options\":[{\"id\":\"synthetic\",\"title\":\"My Teaching Decks\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\",\"action\":\"Use this folder\"},{\"id\":\"other-project\",\"title\":\"Other project\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\other-project\",\"action\":\"Use this folder\"}],\"topbarButtons\":[],\"editor\":false,\"preview\":false,\"deckTabs\":0,\"homeKey\":null,\"draftsKey\":null,\"store\":{\"version\":1,\"lastDeckPath\":null,\"mode\":\"split\",\"recent\":[],\"decks\":{}},\"startupApi\":[\"/api/marp-preview/home\"],\"startupRequests\":[\"/api/marp-preview/home\"]}"
+    "details": "{\"rootState\":\"blank\",\"heading\":\"Choose your deck home\",\"subtitle\":\"Marp live preview works inside one folder of Marp Markdown decks. Pick a folder you have added to DSH. It becomes this panel’s home folder; nothing is copied or created.\",\"options\":[{\"id\":\"synthetic\",\"title\":\"My Teaching Decks\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\",\"action\":\"Use this folder\"},{\"id\":\"other-project\",\"title\":\"Other project\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\other-project\",\"action\":\"Use this folder\"}],\"topbarButtons\":[],\"editor\":false,\"preview\":false,\"deckTabs\":0,\"homeKey\":null,\"draftsKey\":null,\"store\":{\"version\":1,\"lastDeckPath\":null,\"mode\":\"split\",\"recent\":[],\"decks\":{}},\"startupApi\":[\"/api/marp-preview/home\"],\"startupRequests\":[\"/api/marp-preview/home\"]}"
   },
   {
     "name": "S00b choosing one home folder lists only its decks and stays blank: no deck auto-opens and nothing from another workspace or older state is carried over",
@@ -72,7 +72,7 @@
   {
     "name": "S31 Terminal button opens a separate terminal in the validated deck folder",
     "pass": true,
-    "details": "{\"label\":\"Open a terminal in this deck’s folder\",\"directory\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\"}"
+    "details": "{\"label\":\"Open a terminal in this deck’s folder\",\"directory\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\"}"
   },
   {
     "name": "S31b a terminal launch failure is shown to the user",
@@ -92,17 +92,17 @@
   {
     "name": "S28 live slide edit preserves the painted preview continuously without exposing a blank slide",
     "pass": true,
-    "details": "{\"samples\":126,\"blankFrames\":0,\"pendingSeen\":0,\"maxFrames\":1,\"editLatencyMs\":1645}"
+    "details": "{\"samples\":106,\"blankFrames\":0,\"pendingSeen\":0,\"maxFrames\":1,\"editLatencyMs\":1330}"
   },
   {
     "name": "S28b the complete edited slide appears promptly after typing stops (including debounce, Marp render, staged iframe load and swap)",
     "pass": true,
-    "details": "{\"postTypingRenderMs\":407,\"simulatedTypingMs\":1238,\"totalMs\":1645}"
+    "details": "{\"postTypingRenderMs\":322,\"simulatedTypingMs\":1008,\"totalMs\":1330}"
   },
   {
     "name": "S28c a one-slide manual text edit returns a true incremental patch for only that slide and updates the existing iframe DOM node without reloading it",
     "pass": true,
-    "details": "{\"patch\":{\"incremental\":true,\"baseRenderId\":\"pr_7d909de578739cf3bc490ff2\",\"renderId\":\"pr_bba05ad251604f465c99c891\",\"slideCount\":8,\"changedIndexes\":[0],\"changedBytes\":[5758],\"cssChanged\":false,\"hasHtml\":false},\"patchResponseError\":\"\",\"sameLiveFrame\":true,\"seamless\":{\"samples\":126,\"blankFrames\":[],\"pendingSeen\":0,\"maxFrames\":1},\"postTypingRenderMs\":407}"
+    "details": "{\"patch\":{\"incremental\":true,\"baseRenderId\":\"pr_7927bcb349ad44e1b906cb57\",\"renderId\":\"pr_b0a73a1d2aa031ed5a4799e8\",\"slideCount\":8,\"changedIndexes\":[0],\"changedBytes\":[5758],\"cssChanged\":false,\"hasHtml\":false},\"patchResponseError\":\"\",\"sameLiveFrame\":true,\"seamless\":{\"samples\":106,\"blankFrames\":[],\"pendingSeen\":0,\"maxFrames\":1},\"postTypingRenderMs\":322}"
   },
   {
     "name": "S29b long source lines scroll horizontally without shrinking or wrapping the code, and the colour layer follows the textarea",
@@ -127,12 +127,12 @@
   {
     "name": "S24c Start creates the deck chat under the Standard preset with no extra model turn",
     "pass": true,
-    "details": "{\"create\":{\"sessionId\":\"362d70bc-394e-4eb7-a5fc-e13caee4f5dd\",\"workspaceId\":\"synthetic\",\"agentPreset\":\"standard\"},\"warmupCalls\":0,\"sessions\":1}"
+    "details": "{\"create\":{\"sessionId\":\"9ef2ca55-5cf1-48c9-804e-eb30f48025ca\",\"workspaceId\":\"synthetic\",\"agentPreset\":\"standard\"},\"warmupCalls\":0,\"sessions\":1}"
   },
   {
     "name": "S24d Add deck to prompt appends the visible deck path to the composer draft as editable text",
     "pass": true,
-    "details": "{\"sessionId\":\"362d70bc-394e-4eb7-a5fc-e13caee4f5dd\",\"prompt\":\"Deck: `lessons/probe-strand/probe-series/01-first-steps/01-first-steps.md`\",\"clearPreviousDraft\":false,\"whenDraftExists\":\"append\"}"
+    "details": "{\"sessionId\":\"9ef2ca55-5cf1-48c9-804e-eb30f48025ca\",\"prompt\":\"Deck: `lessons/probe-strand/probe-series/01-first-steps/01-first-steps.md`\",\"clearPreviousDraft\":false,\"whenDraftExists\":\"append\"}"
   },
   {
     "name": "S24g Deck checks runs the repo-declared manifest for this deck and reports pass/fail in the chat panel",
@@ -180,14 +180,29 @@
     "details": ""
   },
   {
-    "name": "S24f checking Pre-read guidance restores the readiness turn: the composer is locked until the agent finishes reading",
+    "name": "S24f checking Pre-read guidance primes one guidance template per workspace: the composer is locked until the template has finished reading",
     "pass": true,
-    "details": "{\"warmupCalls\":1,\"sessionId\":\"054d5755-5cbd-4102-a693-18dac5cbb325\",\"disabled\":true,\"text\":\"✦\\nAgent chat\\nReading AGENTS.md…\\nTalking to the agent about 03-tricky-boundaries.md\\nNo AGENTS.md found\\nAdd deck to prompt\\nPre-read guidance\\nHarness checks\\n1\\n✦\\nReading AGENTS.md and preparing the agent…\"}"
+    "details": "{\"warmupCalls\":1,\"templateId\":\"ce420c81-c40a-4548-875c-cde70081706d\",\"disabled\":true,\"text\":\"✦\\nAgent chat\\nReading AGENTS.md…\\nTalking to the agent about 03-tricky-boundaries.md\\nNo AGENTS.md found\\nAdd deck to prompt\\nPre-read guidance\\nHarness checks\\n1\\n✦\\nReading AGENTS.md and preparing the agent…\"}"
+  },
+  {
+    "name": "S24h the pre-read chat is forked from the archived reading-only template, not run on the template itself",
+    "pass": true,
+    "details": "{\"templateId\":\"ce420c81-c40a-4548-875c-cde70081706d\",\"fork\":{\"source\":\"ce420c81-c40a-4548-875c-cde70081706d\",\"child\":\"test-session-1\"},\"archived\":[\"ce420c81-c40a-4548-875c-cde70081706d\"],\"template\":{\"title\":\"Marp guidance context\",\"prompts\":0},\"chatTitle\":\"Marp · 03-tricky-boundaries\"}"
+  },
+  {
+    "name": "S24i the template stays reading-only after the chat is used for a deck edit",
+    "pass": true,
+    "details": "{\"templateId\":\"ce420c81-c40a-4548-875c-cde70081706d\",\"templatePrompts\":0}"
+  },
+  {
+    "name": "S24j a New deck window forks only the pristine reading template; it copies no earlier deck-build chat context",
+    "pass": true,
+    "details": "{\"templateId\":\"ce420c81-c40a-4548-875c-cde70081706d\",\"fork\":{\"source\":\"ce420c81-c40a-4548-875c-cde70081706d\",\"child\":\"test-session-2\"},\"newDeckSession\":\"test-session-2\",\"prompts\":0,\"warmupCalls\":1}"
   },
   {
     "name": "S02 relative SVG assets load in preview iframe",
     "pass": true,
-    "details": "http://127.0.0.1:55199/api/marp-preview/assets/synthetic/lessons/probe-strand/probe-series/01-first-steps/assets/labelled%20diagram.svg"
+    "details": "http://127.0.0.1:51619/api/marp-preview/assets/synthetic/lessons/probe-strand/probe-series/01-first-steps/assets/labelled%20diagram.svg"
   },
   {
     "name": "S01 KaTeX formulas and deck CSS survive render",
@@ -247,7 +262,7 @@
   {
     "name": "S15 clean external disk edit auto-refreshes and jumps to changed slide",
     "pass": true,
-    "details": "1003 ms"
+    "details": "565 ms"
   },
   {
     "name": "S15b disk update gives visible feedback in source layout",
@@ -327,12 +342,12 @@
   {
     "name": "S32a New deck creates its Standard-mode chat as soon as the window opens but runs no readiness model turn and seeds no prompt",
     "pass": true,
-    "details": "{\"sessionId\":\"1be1dc92-1180-4c22-92de-ddb34691431c\",\"warmupCalls\":1,\"draftInitializations\":0,\"sentPrompts\":0}"
+    "details": "{\"sessionId\":\"9ba1ab53-3de7-4a1d-9359-cfa6d5d0c87f\",\"warmupCalls\":1,\"draftInitializations\":0,\"sentPrompts\":0}"
   },
   {
     "name": "S32b Back closes New deck cleanly; reopening creates another fresh workspace chat without a stale session reference or touching the active deck",
     "pass": true,
-    "details": "{\"closedState\":{\"header\":false,\"content\":false},\"before\":3,\"reopened\":5,\"freshSession\":\"1be1dc92-1180-4c22-92de-ddb34691431c\",\"reopenedSession\":\"fccba36b-cc03-46d7-883c-d282264e3c31\",\"draftInitializations\":0,\"activeTab\":\"01-first-steps.md\\n7/8\"}"
+    "details": "{\"closedState\":{\"header\":false,\"content\":false},\"before\":5,\"reopened\":7,\"freshSession\":\"9ba1ab53-3de7-4a1d-9359-cfa6d5d0c87f\",\"reopenedSession\":\"0df12cbe-d09e-4b16-b2ac-ec3f3ca1997c\",\"draftInitializations\":0,\"activeTab\":\"01-first-steps.md\\n7/8\"}"
   },
   {
     "name": "S32c a newly created .md deck auto-opens in Split as soon as polling detects it, while the same coding-agent turn is still running, and its chat session is adopted",
@@ -342,7 +357,7 @@
   {
     "name": "S32d a new worksheet PDF switches the New deck window to exactly one PDF preview plus the coding-chat window, hides source/code panes, and refreshes the scoped PDF bytes when the agent rewrites it",
     "pass": true,
-    "details": "{\"before\":{\"overlay\":true,\"bodyClass\":\"mp-agent-window-body is-worksheet\",\"children\":[\"mp-worksheet-pdf-pane\",\"mp-agent-window-chat\"],\"pane\":true,\"title\":\"Worksheet PDF preview\",\"filename\":\"98-worksheet-probe.pdf\",\"hint\":\"PDF only · no source code. The preview refreshes automatically as the agent updates the worksheet.\",\"badge\":\"PDF\",\"src\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-JR6xDZ%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series%5C98-worksheet-probe%5C98-worksheet-probe.pdf&v=1797984550184-689#view=FitH\",\"chatRegion\":true,\"chatText\":\"The standard DSH conversation is not available in this client.\",\"codeNodes\":0,\"mainInert\":true,\"running\":true},\"after\":{\"overlay\":true,\"bodyClass\":\"mp-agent-window-body is-worksheet\",\"children\":[\"mp-worksheet-pdf-pane\",\"mp-agent-window-chat\"],\"pane\":true,\"title\":\"Worksheet PDF preview\",\"filename\":\"98-worksheet-probe.pdf\",\"hint\":\"PDF only · no source code. The preview refreshes automatically as the agent updates the worksheet.\",\"badge\":\"PDF\",\"src\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-JR6xDZ%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series\",\"chatRegion\":true,\"chatText\":\"The standard DSH conversation is not available in this client.\",\"codeNodes\":0,\"mainInert\":true,\"running\":true},\"firstSrc\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-JR6xDZ%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series\",\"secondSrc\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-JR6xDZ%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series\",\"contentTypeOne\":\"application/pdf\",\"contentTypeTwo\":\"application/pdf\",\"bytesOne\":689,\"bytesTwo\":707,\"matchesV1\":true,\"matchesV2\":true}"
+    "details": "{\"before\":{\"overlay\":true,\"bodyClass\":\"mp-agent-window-body is-worksheet\",\"children\":[\"mp-worksheet-pdf-pane\",\"mp-agent-window-chat\"],\"pane\":true,\"title\":\"Worksheet PDF preview\",\"filename\":\"98-worksheet-probe.pdf\",\"hint\":\"PDF only · no source code. The preview refreshes automatically as the agent updates the worksheet.\",\"badge\":\"PDF\",\"src\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-l2uvnP%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series%5C98-worksheet-probe%5C98-worksheet-probe.pdf&v=1798282893163-689#view=FitH\",\"chatRegion\":true,\"chatText\":\"The standard DSH conversation is not available in this client.\",\"codeNodes\":0,\"mainInert\":true,\"running\":true},\"after\":{\"overlay\":true,\"bodyClass\":\"mp-agent-window-body is-worksheet\",\"children\":[\"mp-worksheet-pdf-pane\",\"mp-agent-window-chat\"],\"pane\":true,\"title\":\"Worksheet PDF preview\",\"filename\":\"98-worksheet-probe.pdf\",\"hint\":\"PDF only · no source code. The preview refreshes automatically as the agent updates the worksheet.\",\"badge\":\"PDF\",\"src\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-l2uvnP%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series\",\"chatRegion\":true,\"chatText\":\"The standard DSH conversation is not available in this client.\",\"codeNodes\":0,\"mainInert\":true,\"running\":true},\"firstSrc\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-l2uvnP%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series\",\"secondSrc\":\"/api/marp-preview/pdf?path=C%3A%5CUsers%5Cmdhar%5CAppData%5CLocal%5CTemp%5Cdsh-marp-browser-l2uvnP%5Cworkspace%5Clessons%5Cprobe-strand%5Cprobe-series\",\"contentTypeOne\":\"application/pdf\",\"contentTypeTwo\":\"application/pdf\",\"bytesOne\":689,\"bytesTwo\":707,\"matchesV1\":true,\"matchesV2\":true}"
   },
   {
     "name": "S33 GitHub sync targets the deck workspace repo (My Teaching Decks on master), not the plugin repo; signs in, confirms new lesson files, commits/pushes, pushes clean commits and pulls",
@@ -357,12 +372,12 @@
   {
     "name": "S35 Export defaults HTML and opens Chrome; its menu offers HTML (Default), PowerPoint and PDF, sends current editor content, reports paths/sizes and auto-open app",
     "pass": true,
-    "details": "{\"calls\":[{\"format\":\"html\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975},{\"format\":\"pptx\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975},{\"format\":\"pdf\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975}],\"htmlBanner\":\"Exported 01-first-steps.html as HTML\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.html. · 229 KB · Opened in Chrome.\",\"pptxBanner\":\"Exported 01-first-steps.pptx as PowerPoint\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.pptx. · 121 KB · Opened in Microsoft PowerPoint.\",\"pdfBanner\":\"Exported 01-first-steps.pdf as PDF\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.pdf. · 338 KB · Opened in default PDF viewer.\",\"exportMenuOptions\":[\"HTML\\nHTML presentation\\nWeb page with the Marp player, saved beside the deck.\\nDEFAULT\",\"PPTX\\nPowerPoint presentation\\nPowerPoint (.pptx) slides, saved beside the deck.\",\"PDF\\nPDF document\\nFixed-layout PDF, saved beside the deck and opened in your default viewer.\"],\"exportFocusReturned\":true}"
+    "details": "{\"calls\":[{\"format\":\"html\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975},{\"format\":\"pptx\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975},{\"format\":\"pdf\",\"path\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\\\\lessons\\\\probe-strand\\\\probe-series\\\\01-first-steps\\\\01-first-steps.md\",\"editorChars\":19975}],\"htmlBanner\":\"Exported 01-first-steps.html as HTML\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.html. · 229 KB · Opened in Chrome.\",\"pptxBanner\":\"Exported 01-first-steps.pptx as PowerPoint\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.pptx. · 121 KB · Opened in Microsoft PowerPoint.\",\"pdfBanner\":\"Exported 01-first-steps.pdf as PDF\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.pdf. · 338 KB · Opened in default PDF viewer.\",\"exportMenuOptions\":[\"HTML\\nHTML presentation\\nWeb page with the Marp player, saved beside the deck.\\nDEFAULT\",\"PPTX\\nPowerPoint presentation\\nPowerPoint (.pptx) slides, saved beside the deck.\",\"PDF\\nPDF document\\nFixed-layout PDF, saved beside the deck and opened in your default viewer.\"],\"exportFocusReturned\":true}"
   },
   {
     "name": "S36 Export failures are shown inline with Retry; retrying the same format overwrites the previous HTML, reports replacement/auto-open and clears the error banner",
     "pass": true,
-    "details": "{\"exportErrorText\":\"Export failed\\nSynthetic converter failure for the browser test\\nRetry\\nDismiss\",\"failedExportFormat\":\"html\",\"retriedExportFormat\":\"html\",\"retryBanner\":\"Exported 01-first-steps.html as HTML\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.html. Replaced the previous version. · 229 KB · Opened in Chrome.\",\"expectedExportConsoleErrors\":[\"Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://127.0.0.1:55199/api/marp-preview/export:0\"]}"
+    "details": "{\"exportErrorText\":\"Export failed\\nSynthetic converter failure for the browser test\\nRetry\\nDismiss\",\"failedExportFormat\":\"html\",\"retriedExportFormat\":\"html\",\"retryBanner\":\"Exported 01-first-steps.html as HTML\\nSaved to lessons/probe-strand/probe-series/01-first-steps/01-first-steps.html. Replaced the previous version. · 229 KB · Opened in Chrome.\",\"expectedExportConsoleErrors\":[\"Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://127.0.0.1:51619/api/marp-preview/export:0\"]}"
   },
   {
     "name": "S37a the home-folder button opens a switching dialog: current home is marked, another folder can be chosen, and the deck behind is inert",
@@ -382,6 +397,6 @@
   {
     "name": "S37c the optional example tour is created only on click in the chosen home, opens immediately, and coaches editing, navigation, export, Git, agent, home scope and cleanup",
     "pass": true,
-    "details": "{\"homeId\":\"synthetic\",\"deckName\":\"plugin-tour.md\",\"counter\":\"Slideof 9Slide 1 of 9\",\"editorChars\":5649,\"tabs\":[\"plugin-tour.md1/9\"],\"storedPath\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\\\\plugin-tour\\\\plugin-tour.md\",\"recent\":[\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-JR6xDZ\\\\workspace\\\\plugin-tour\\\\plugin-tour.md\"],\"exampleButtonGone\":true,\"exampleDiskBytes\":5673}"
+    "details": "{\"homeId\":\"synthetic\",\"deckName\":\"plugin-tour.md\",\"counter\":\"Slideof 9Slide 1 of 9\",\"editorChars\":5649,\"tabs\":[\"plugin-tour.md1/9\"],\"storedPath\":\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\\\\plugin-tour\\\\plugin-tour.md\",\"recent\":[\"C:\\\\Users\\\\mdhar\\\\AppData\\\\Local\\\\Temp\\\\dsh-marp-browser-l2uvnP\\\\workspace\\\\plugin-tour\\\\plugin-tour.md\"],\"exampleButtonGone\":true,\"exampleDiskBytes\":5673}"
   }
 ]

@@ -347,7 +347,7 @@ window.__ModuleLoader__.load({
       startDeckAgent: "Start coding agent",
       newDeckAgentIdleHint: "Nothing runs until you start. A Standard-mode chat opens; no model turn runs until you send.",
       agentPreRead: "Pre-read guidance",
-      agentPreReadHint: "Opt-in slow start: one extra model turn reads AGENTS.md and its linked guidance before the composer unlocks.",
+      agentPreReadHint: "Opt-in: the first pre-read chat primes one guidance session per workspace; later deck chats and New deck windows fork only that reading, never earlier chat history. The composer unlocks when ready.",
       agentMode: "Mode: {mode}",
       agentModeTitle: "The agent preset this conversation runs under",
       agentModeNoFileTools: "This mode has no file-editing tools.",
@@ -631,7 +631,7 @@ window.__ModuleLoader__.load({
       startDeckAgent: "\u542F\u52A8\u7F16\u7801\u4EE3\u7406",
       newDeckAgentIdleHint: "\u5728\u60A8\u542F\u52A8\u4E4B\u524D\u4E0D\u4F1A\u8FD0\u884C\u4EFB\u4F55\u5185\u5BB9\u3002\u4F1A\u6253\u5F00\u6807\u51C6\u6A21\u5F0F\u7684\u804A\u5929\uFF1B\u53D1\u9001\u6D88\u606F\u524D\u4E0D\u4F1A\u8FD0\u884C\u6A21\u578B\u8F6E\u6B21\u3002",
       agentPreRead: "\u9884\u8BFB\u6307\u5BFC\u6587\u4EF6",
-      agentPreReadHint: "\u53EF\u9009\u7684\u6162\u901F\u542F\u52A8\uFF1A\u5728\u8F93\u5165\u6846\u89E3\u9501\u524D\uFF0C\u989D\u5916\u7528\u4E00\u8F6E\u6A21\u578B\u8BFB\u53D6 AGENTS.md \u53CA\u5176\u94FE\u63A5\u7684\u6307\u5BFC\u6587\u4EF6\u3002",
+      agentPreReadHint: "\u53EF\u9009\uFF1A\u9996\u6B21\u9884\u8BFB\u804A\u5929\u4F1A\u4E3A\u6BCF\u4E2A\u5DE5\u4F5C\u533A\u51C6\u5907\u4E00\u4EFD\u6307\u5BFC\u4E0A\u4E0B\u6587\uFF1B\u4E4B\u540E\u7684\u6F14\u793A\u6587\u7A3F\u804A\u5929\u548C\u201C\u65B0\u5EFA\u6F14\u793A\u6587\u7A3F\u201D\u7A97\u53E3\u53EA\u7EE7\u627F\u8FD9\u4EFD\u9605\u8BFB\u5185\u5BB9\uFF0C\u4E0D\u4F1A\u5E26\u4E0A\u4E4B\u524D\u7684\u804A\u5929\u8BB0\u5F55\u3002\u51C6\u5907\u5B8C\u6210\u540E\u8F93\u5165\u6846\u89E3\u9501\u3002",
       agentMode: "\u6A21\u5F0F\uFF1A{mode}",
       agentModeTitle: "\u6B64\u5BF9\u8BDD\u4F7F\u7528\u7684\u4EE3\u7406\u9884\u8BBE",
       agentModeNoFileTools: "\u6B64\u6A21\u5F0F\u6CA1\u6709\u6587\u4EF6\u7F16\u8F91\u5DE5\u5177\u3002",
@@ -2054,6 +2054,8 @@ window.__ModuleLoader__.load({
     var SETUP_API_BASE = "/api/marp-preview";
     var DECK_AGENT_PRESET = "standard";
     var STRICT_GUIDANCE_KEY = "dsh.marp-live-preview.strict-guidance";
+    var GUIDANCE_TEMPLATE_TITLE = "Marp guidance context";
+    var guidanceTemplates = /* @__PURE__ */ new Map();
     async function setupRequest(path, { method = "GET", body } = {}) {
       const headers = body === void 0 ? void 0 : { "Content-Type": "application/json" };
       let response;
@@ -2190,6 +2192,56 @@ window.__ModuleLoader__.load({
         };
       }
     }
+    function forgetWorkspaceGuidanceTemplate(workspaceId) {
+      if (typeof workspaceId === "string" && workspaceId) guidanceTemplates.delete(workspaceId);
+    }
+    async function primeWorkspaceGuidanceTemplate(bridge, workspaceId, labels = {}) {
+      const { sessions, remotes, workspaces } = bridge ?? {};
+      const created = await createDeckChatSession(sessions, remotes, workspaceId);
+      const templateId = created.id;
+      const reference = sessions.retain(templateId, { source: "gateway", facets: { conversation: true } });
+      try {
+        await reference.ready;
+        await prepareAgentForInput(templateId, labels?.failed);
+        try {
+          await remotes?.session?.rename?.({ sessionId: templateId, title: GUIDANCE_TEMPLATE_TITLE });
+        } catch {
+        }
+        try {
+          await workspaces?.archiveSession?.(templateId);
+        } catch {
+        }
+        return { id: templateId, preset: created.preset };
+      } catch (error) {
+        try {
+          await workspaces?.archiveSession?.(templateId);
+        } catch {
+        }
+        throw error;
+      } finally {
+        reference.release();
+      }
+    }
+    async function ensureWorkspaceGuidanceTemplate(bridge, workspaceId, labels = {}, guidanceHash = "") {
+      const key = String(workspaceId);
+      const existing = guidanceTemplates.get(key);
+      if (existing) {
+        if (existing.hash && guidanceHash && existing.hash !== guidanceHash) guidanceTemplates.delete(key);
+        else {
+          if (!existing.hash && guidanceHash) existing.hash = guidanceHash;
+          return existing.promise;
+        }
+      }
+      const entry = { hash: guidanceHash || "", promise: null };
+      entry.promise = primeWorkspaceGuidanceTemplate(bridge, workspaceId, labels);
+      guidanceTemplates.set(key, entry);
+      try {
+        return await entry.promise;
+      } catch (error) {
+        if (guidanceTemplates.get(key) === entry) guidanceTemplates.delete(key);
+        throw error;
+      }
+    }
     async function prepareAgentForInput(sessionId, failedMessage = "") {
       const response = await fetch(SESSION_WARMUP_ENDPOINT, {
         method: "POST",
@@ -2221,7 +2273,8 @@ window.__ModuleLoader__.load({
       const remotes = ctx.get("remote");
       const dirs = ctx.get("modelDirectories");
       const conversation = ctx.get("conversation");
-      return { sessions, remotes, dirs, conversation };
+      const workspaces = ctx.get("workspaces");
+      return { sessions, remotes, dirs, conversation, workspaces };
     }
     function conversationTitle(path) {
       return `Marp \xB7 ${String(path).split(/[\\/]/).pop().replace(/\.md$/i, "")}`.slice(0, 120);
@@ -2254,8 +2307,8 @@ window.__ModuleLoader__.load({
       for (const live of streaming.values()) if (live.text.trim()) rows.push(live);
       return rows;
     }
-    function useDeckChats(bridge, deck, nativeChat = false, labels = {}, strictGuidance = false) {
-      const { sessions, remotes, dirs, conversation } = bridge ?? {};
+    function useDeckChats(bridge, deck, nativeChat = false, labels = {}, strictGuidance = false, guidanceHash = "") {
+      const { sessions, remotes, dirs, conversation, workspaces } = bridge ?? {};
       const [chats, setChats] = (0, import_react.useState)({});
       const [tick, setTick] = (0, import_react.useState)(0);
       const attachedRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
@@ -2265,6 +2318,8 @@ window.__ModuleLoader__.load({
       labelsRef.current = labels;
       const strictRef = (0, import_react.useRef)(strictGuidance);
       strictRef.current = strictGuidance;
+      const guidanceHashRef = (0, import_react.useRef)(guidanceHash);
+      guidanceHashRef.current = guidanceHash;
       const deckRef = (0, import_react.useRef)(deck);
       deckRef.current = deck;
       const ready = Boolean(sessions && remotes?.session);
@@ -2292,11 +2347,30 @@ window.__ModuleLoader__.load({
             const workspaceId = chat.deck?.workspaceId;
             if (!workspaceId) throw new Error("This deck does not have a workspace for a coding agent.");
             const adoptedId = adoptedSessionRef.current.get(path);
+            const strictAtStart = strictRef.current;
+            let warmedByTemplate = false;
             let id = adoptedId;
             if (!id) {
-              const created = await createDeckChatSession(sessions, remotes, workspaceId);
-              id = created.id;
-              chat.presetChoice = created.preset;
+              if (strictAtStart && typeof sessions.fork === "function") {
+                setChats((all) => all[path] ? {
+                  ...all,
+                  [path]: { ...all[path], path, state: "warming", ready: false, warming: true, reference: null, error: "" }
+                } : all);
+                const template = await ensureWorkspaceGuidanceTemplate(
+                  { sessions, remotes, workspaces },
+                  workspaceId,
+                  labelsRef.current,
+                  guidanceHashRef.current
+                );
+                if (attachedRef.current.get(path) !== chat) return null;
+                id = await sessions.fork({ sessionId: template.id });
+                chat.presetChoice = template.preset;
+                warmedByTemplate = true;
+              } else {
+                const created = await createDeckChatSession(sessions, remotes, workspaceId);
+                id = created.id;
+                chat.presetChoice = created.preset;
+              }
             } else {
               chat.presetChoice = adoptedPresetRef.current.get(path) ?? null;
             }
@@ -2311,7 +2385,7 @@ window.__ModuleLoader__.load({
             const session = reference.binding.session;
             chat.session = session;
             chat.sessionId = id;
-            if (!adoptedId && strictRef.current) {
+            if (!adoptedId && strictAtStart && !warmedByTemplate) {
               const blockReason = labelsRef.current?.preparing || "Reading AGENTS.md\u2026";
               chat.composerBlocked = setComposerBlock(conversation, id, blockReason);
               setChats((all) => all[path] ? {
@@ -2417,7 +2491,7 @@ window.__ModuleLoader__.load({
           }
         })();
         return chat.promise;
-      }, [ready, sessions, remotes, dirs, conversation, nativeChat, observeEvents]);
+      }, [ready, sessions, remotes, dirs, conversation, workspaces, nativeChat, observeEvents]);
       const retry = (0, import_react.useCallback)((path) => {
         const chat = attachedRef.current.get(path);
         if (chat) {
@@ -2546,14 +2620,16 @@ window.__ModuleLoader__.load({
         sync: notify
       };
     }
-    function useDraftChat(bridge, workspaceId, active, initialPrompt = "", labels = {}, strictGuidance = false) {
-      const { sessions, remotes, conversation } = bridge ?? {};
+    function useDraftChat(bridge, workspaceId, active, initialPrompt = "", labels = {}, strictGuidance = false, guidanceHash = "") {
+      const { sessions, remotes, conversation, workspaces } = bridge ?? {};
       const promptRef = (0, import_react.useRef)(initialPrompt);
       promptRef.current = initialPrompt;
       const labelsRef = (0, import_react.useRef)(labels);
       labelsRef.current = labels;
       const strictRef = (0, import_react.useRef)(strictGuidance);
       strictRef.current = strictGuidance;
+      const guidanceHashRef = (0, import_react.useRef)(guidanceHash);
+      guidanceHashRef.current = guidanceHash;
       const [attempt, setAttempt] = (0, import_react.useState)(0);
       const [state, setState] = (0, import_react.useState)({
         ready: false,
@@ -2627,12 +2703,37 @@ window.__ModuleLoader__.load({
         });
         void (async () => {
           try {
-            const created = await createDeckChatSession(sessions, remotes, workspaceId);
-            const id = created.id;
+            const strictAtStart = strictRef.current;
+            let created;
+            let id;
+            let warmedByTemplate = false;
+            if (strictAtStart && typeof sessions.fork === "function") {
+              setState((previous) => ({ ...previous, state: "warming", warming: true, error: "" }));
+              const template = await ensureWorkspaceGuidanceTemplate(
+                { sessions, remotes, workspaces },
+                workspaceId,
+                labelsRef.current,
+                guidanceHashRef.current
+              );
+              if (disposed || draftRef.current !== draft) return;
+              id = await sessions.fork({ sessionId: template.id });
+              created = { id, preset: template.preset };
+              warmedByTemplate = true;
+            } else {
+              created = await createDeckChatSession(sessions, remotes, workspaceId);
+              id = created.id;
+            }
             if (disposed || draftRef.current !== draft) return;
             draft.preset = created.preset;
             draft.sessionId = id;
-            setState((previous) => ({ ...previous, sessionId: id, state: "starting", warming: false, preset: created.preset, error: "" }));
+            setState((previous) => ({
+              ...previous,
+              sessionId: id,
+              state: warmedByTemplate ? "warming" : "starting",
+              warming: warmedByTemplate,
+              preset: created.preset,
+              error: ""
+            }));
             const reference = sessions.retain(id, { source: "gateway", facets: { conversation: true } });
             draft.reference = reference;
             await reference.ready;
@@ -2640,7 +2741,7 @@ window.__ModuleLoader__.load({
               reference.release();
               return;
             }
-            if (strictRef.current) {
+            if (strictAtStart && !warmedByTemplate) {
               draft.composerBlocked = setComposerBlock(conversation, id, labelsRef.current?.preparing || "Reading AGENTS.md\u2026");
               setState((previous) => ({
                 ...previous,
@@ -2746,7 +2847,7 @@ window.__ModuleLoader__.load({
           } catch {
           }
         };
-      }, [active, workspaceId, sessions, conversation, attempt]);
+      }, [active, workspaceId, sessions, remotes, workspaces, conversation, attempt]);
       const retry = (0, import_react.useCallback)(() => {
         if (draftRef.current?.composerBlocked && draftRef.current?.sessionId) {
           setComposerBlock(conversation, draftRef.current.sessionId, null);
@@ -4226,23 +4327,24 @@ window.__ModuleLoader__.load({
       const nativeChat = typeof SessionProvider === "function" && typeof renderSlot === "function";
       const [strictGuidance, setStrictGuidance] = useStrictGuidancePreference();
       const guidanceState = useWorkspaceGuidance(deck?.workspaceId ?? projectFiles.workspace?.id ?? null);
+      const guidanceHash = guidanceState.guidance?.hash || "";
       const warmingLabels = {
         warming: strictGuidance ? t("agentWarming") : t("agentStarting"),
         preparing: strictGuidance ? t("agentPreparing") : t("agentStarting"),
         failed: t("agentWarmupFailed"),
         retry: t("retry")
       };
-      const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance);
+      const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance, guidanceHash);
       const newDeckAgent = useDraftChat(
         chatBridge,
         projectFiles.workspace?.id,
         newDeckOpen,
         "",
         { failed: warmingLabels.failed },
-        strictGuidance
+        strictGuidance,
+        guidanceHash
       );
       const [sessionGuidanceHashes, setSessionGuidanceHashes] = (0, import_react6.useState)({});
-      const guidanceHash = guidanceState.guidance?.hash || "";
       (0, import_react6.useEffect)(() => {
         if (!guidanceHash) return;
         const ids = [chats.active?.sessionId, newDeckAgent.sessionId].filter((id) => typeof id === "string" && id);
@@ -5901,6 +6003,8 @@ window.__ModuleLoader__.load({
           activePreset: chats.active?.preset ?? null,
           staleGuidance,
           onFreshChat: () => {
+            const workspaceId = deck?.workspaceId ?? projectFiles.workspace?.id;
+            if (workspaceId) forgetWorkspaceGuidanceTemplate(workspaceId);
             if (deck.path) void chats.retry(deck.path);
           },
           strictGuidance,

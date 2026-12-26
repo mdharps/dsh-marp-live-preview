@@ -21,6 +21,8 @@ export function createTestBridge() {
   const prompts = []
   const draftInitializations = []
   const creates = []
+  const archived = new Set()
+  const forks = []
   let serial = 0
 
   const bridge = {
@@ -48,6 +50,47 @@ export function createTestBridge() {
           workspaceId,
         }
         sessions.set(id, { session, modelDirectory: { store: modelStore }, title: '', prompts: [], agentPreset })
+        return id
+      },
+      async fork({ sessionId }) {
+        const sourceRecord = sessions.get(sessionId)
+        if (!sourceRecord) throw new Error('Unknown fork source ' + sessionId)
+        const id = `test-session-${++serial}`
+        const sourceEntries = sourceRecord.session.eventSource.getSnapshot().entries
+        const inherited = sourceEntries.map((entry) => JSON.parse(JSON.stringify(entry)))
+        // A primed guidance template holds only the reading turn. Its child gets
+        // that reading and nothing from any earlier chat.
+        if (archived.has(sessionId)) {
+          inherited.unshift({
+            type: 'event',
+            event: {
+              type: 'user/message', seq: 0, time: 1,
+              data: { content: [{ type: 'text', text: 'Inherited reading-only guidance context' }], source: { kind: 'marp-live-warmup' } },
+            },
+          })
+        }
+        const snapshot = observable({
+          ...sourceRecord.session.snapshot.getSnapshot(), sessionId: id, running: false,
+        })
+        const eventSource = observable({ entries: inherited, hasMore: false, revision: inherited.length })
+        const modelStore = observable({
+          current: { provider: 'synthetic', model: 'test-model' }, groups: [],
+          failures: [], status: 'ready', routable: true, pending: null, error: null,
+        })
+        const session = {
+          sessionId: id,
+          snapshot,
+          eventSource,
+          getSnapshot: snapshot.getSnapshot,
+          subscribe: snapshot.subscribe,
+          workspaceId: sourceRecord.session.workspaceId,
+        }
+        sessions.set(id, {
+          session, modelDirectory: { store: modelStore }, title: '',
+          prompts: [...sourceRecord.prompts], agentPreset: sourceRecord.agentPreset,
+          forkedFrom: sessionId,
+        })
+        forks.push({ source: sessionId, child: id })
         return id
       },
       retain(id, options) {
@@ -125,6 +168,17 @@ export function createTestBridge() {
         return record.modelDirectory
       },
     },
+    workspaces: {
+      async archiveSession(id) {
+        if (!sessions.has(id)) throw new Error('Unknown session to archive ' + id)
+        archived.add(id)
+        return { archivedSessionIds: [...archived] }
+      },
+      async unarchiveSession(id) {
+        archived.delete(id)
+        return { archivedSessionIds: [...archived] }
+      },
+    },
     conversation: {
       input: {
         requestDraftInitialization(reference, options = {}) {
@@ -149,6 +203,8 @@ export function createTestBridge() {
     creates,
     prompts,
     draftInitializations,
+    archived,
+    forks,
     /** Publish an incremental assistant answer without completing the turn. */
     stream(sessionId, text = 'Partial answer') {
       const record = sessions.get(sessionId)

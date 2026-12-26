@@ -4,6 +4,15 @@ const SESSION_WARMUP_ENDPOINT = '/api/marp-preview/session-warmup'
 const SETUP_API_BASE = '/api/marp-preview'
 const DECK_AGENT_PRESET = 'standard'
 const STRICT_GUIDANCE_KEY = 'dsh.marp-live-preview.strict-guidance'
+const GUIDANCE_TEMPLATE_TITLE = 'Marp guidance context'
+
+/**
+ * One primed, reading-only Session template per workspace, for the lifetime of
+ * this DSH page. Every actual chat is forked from the pristine template; a
+ * template is never used for user conversation. A page reload lets the Host
+ * load fresh guidance on the next prime.
+ */
+const guidanceTemplates = new Map()
 
 /** Fetch a small read-only setup resource from the plugin Host. */
 async function setupRequest(path, { method = 'GET', body } = {}) {
@@ -156,6 +165,78 @@ async function createDeckChatSession(sessions, remotes, workspaceId) {
 }
 
 /**
+ * Drop a workspace's primed reading template. The archived template Session
+ * stays in DSH history; the next pre-read chat primes a fresh one.
+ * @param {string} workspaceId
+ */
+export function forgetWorkspaceGuidanceTemplate(workspaceId) {
+  if (typeof workspaceId === 'string' && workspaceId) guidanceTemplates.delete(workspaceId)
+}
+
+/**
+ * Prime one hidden reading-only Session for a workspace: create it under the
+ * pinned Standard preset, run the non-user guidance readiness turn, archive it
+ * out of the sidebar, then release our reference. The retained child Sessions
+ * are forked from this template and copy only its guidance reading — never any
+ * user chat from another deck or New deck window.
+ * @param {{sessions:any, remotes:any, workspaces:any}} bridge
+ * @param {string} workspaceId
+ * @param {{failed?:string, preparing?:string}} labels
+ */
+async function primeWorkspaceGuidanceTemplate(bridge, workspaceId, labels = {}) {
+  const { sessions, remotes, workspaces } = bridge ?? {}
+  const created = await createDeckChatSession(sessions, remotes, workspaceId)
+  const templateId = created.id
+  const reference = sessions.retain(templateId, { source: 'gateway', facets: { conversation: true } })
+  try {
+    await reference.ready
+    await prepareAgentForInput(templateId, labels?.failed)
+    try {
+      await remotes?.session?.rename?.({ sessionId: templateId, title: GUIDANCE_TEMPLATE_TITLE })
+    } catch { /* naming is optional */ }
+    try {
+      await workspaces?.archiveSession?.(templateId)
+    } catch { /* a host without archive keeps the template visible but reusable */ }
+    return { id: templateId, preset: created.preset }
+  } catch (error) {
+    try { await workspaces?.archiveSession?.(templateId) } catch { /* keep the failed template out of the sidebar if possible */ }
+    throw error
+  } finally {
+    reference.release()
+  }
+}
+
+/**
+ * Return the workspace's primed reading template, creating it at most once.
+ * Concurrent callers share one promise. A changed AGENTS.md hash invalidates
+ * the cached template so the next pre-read chat re-primes from the new files.
+ * @param {{sessions:any, remotes:any, workspaces:any}} bridge
+ * @param {string} workspaceId
+ * @param {{failed?:string, preparing?:string}} labels
+ * @param {string} guidanceHash
+ */
+async function ensureWorkspaceGuidanceTemplate(bridge, workspaceId, labels = {}, guidanceHash = '') {
+  const key = String(workspaceId)
+  const existing = guidanceTemplates.get(key)
+  if (existing) {
+    if (existing.hash && guidanceHash && existing.hash !== guidanceHash) guidanceTemplates.delete(key)
+    else {
+      if (!existing.hash && guidanceHash) existing.hash = guidanceHash
+      return existing.promise
+    }
+  }
+  const entry = { hash: guidanceHash || '', promise: null }
+  entry.promise = primeWorkspaceGuidanceTemplate(bridge, workspaceId, labels)
+  guidanceTemplates.set(key, entry)
+  try {
+    return await entry.promise
+  } catch (error) {
+    if (guidanceTemplates.get(key) === entry) guidanceTemplates.delete(key)
+    throw error
+  }
+}
+
+/**
  * Ask the Host to run the plugin-owned readiness turn for one fresh Session.
  * The caller keeps its composer/reference hidden until this resolves: the agent
  * gets the workspace AGENTS.md first, reads and follows it, and only then can
@@ -211,7 +292,8 @@ export function createChatBridge(ctx) {
   const remotes = ctx.get('remote')
   const dirs = ctx.get('modelDirectories')
   const conversation = ctx.get('conversation')
-  return { sessions, remotes, dirs, conversation }
+  const workspaces = ctx.get('workspaces')
+  return { sessions, remotes, dirs, conversation, workspaces }
 }
 
 function conversationTitle(path) {
@@ -258,8 +340,8 @@ function receiveMessages(eventSource) {
  * the visible transcript only; the other retainer/session keeps receiving events
  * and running its turn. Unmounting the plugin releases references, not work.
  */
-export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, strictGuidance = false) {
-  const { sessions, remotes, dirs, conversation } = bridge ?? {}
+export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, strictGuidance = false, guidanceHash = '') {
+  const { sessions, remotes, dirs, conversation, workspaces } = bridge ?? {}
   const [chats, setChats] = useState({})
   const [tick, setTick] = useState(0)
   const attachedRef = useRef(new Map())
@@ -269,6 +351,8 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, stri
   labelsRef.current = labels
   const strictRef = useRef(strictGuidance)
   strictRef.current = strictGuidance
+  const guidanceHashRef = useRef(guidanceHash)
+  guidanceHashRef.current = guidanceHash
   const deckRef = useRef(deck)
   deckRef.current = deck
   const ready = Boolean(sessions && remotes?.session)
@@ -303,11 +387,30 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, stri
         // Otherwise create a unique session rather than reusing the generic
         // blank session: this is what lets two decks have two active agents.
         const adoptedId = adoptedSessionRef.current.get(path)
+        const strictAtStart = strictRef.current
+        let warmedByTemplate = false
         let id = adoptedId
         if (!id) {
-          const created = await createDeckChatSession(sessions, remotes, workspaceId)
-          id = created.id
-          chat.presetChoice = created.preset
+          if (strictAtStart && typeof sessions.fork === 'function') {
+            // Pre-read mode: prime one reading-only Session per workspace, then
+            // fork it. The fork inherits only that guidance turn; no earlier
+            // deck chat or partially built New deck conversation is copied.
+            setChats((all) => all[path] ? {
+              ...all,
+              [path]: { ...all[path], path, state: 'warming', ready: false, warming: true, reference: null, error: '' },
+            } : all)
+            const template = await ensureWorkspaceGuidanceTemplate(
+              { sessions, remotes, workspaces }, workspaceId, labelsRef.current, guidanceHashRef.current,
+            )
+            if (attachedRef.current.get(path) !== chat) return null
+            id = await sessions.fork({ sessionId: template.id })
+            chat.presetChoice = template.preset
+            warmedByTemplate = true
+          } else {
+            const created = await createDeckChatSession(sessions, remotes, workspaceId)
+            id = created.id
+            chat.presetChoice = created.preset
+          }
         } else {
           chat.presetChoice = adoptedPresetRef.current.get(path) ?? null
         }
@@ -326,7 +429,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, stri
         // chat; every other deck chat warms its fresh Session here. Keep the
         // Conversation unmounted until the readiness turn has completed, so
         // the composer cannot accept a prompt (or race AGENTS.md).
-        if (!adoptedId && strictRef.current) {
+        if (!adoptedId && strictAtStart && !warmedByTemplate) {
           const blockReason = labelsRef.current?.preparing || 'Reading AGENTS.md…'
           chat.composerBlocked = setComposerBlock(conversation, id, blockReason)
           setChats((all) => all[path] ? {
@@ -420,7 +523,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, stri
       }
     })()
     return chat.promise
-  }, [ready, sessions, remotes, dirs, conversation, nativeChat, observeEvents])
+  }, [ready, sessions, remotes, dirs, conversation, workspaces, nativeChat, observeEvents])
 
   /** Discard a failed start and try a completely fresh Session for this deck. */
   const retry = useCallback((path) => {
@@ -570,14 +673,16 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, stri
  * A newly created deck can adopt this session ID through useDeckChats() so
  * the right-hand deck chat continues the same conversation.
  */
-export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', labels = {}, strictGuidance = false) {
-  const { sessions, remotes, conversation } = bridge ?? {}
+export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', labels = {}, strictGuidance = false, guidanceHash = '') {
+  const { sessions, remotes, conversation, workspaces } = bridge ?? {}
   const promptRef = useRef(initialPrompt)
   promptRef.current = initialPrompt
   const labelsRef = useRef(labels)
   labelsRef.current = labels
   const strictRef = useRef(strictGuidance)
   strictRef.current = strictGuidance
+  const guidanceHashRef = useRef(guidanceHash)
+  guidanceHashRef.current = guidanceHash
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({
     ready: false, warming: false, state: 'idle', running: false, sessionId: null, reference: null,
@@ -613,12 +718,33 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
     })
     void (async () => {
       try {
-        const created = await createDeckChatSession(sessions, remotes, workspaceId)
-        const id = created.id
+        const strictAtStart = strictRef.current
+        let created
+        let id
+        let warmedByTemplate = false
+        if (strictAtStart && typeof sessions.fork === 'function') {
+          // Pre-read mode: New deck also forks the pristine per-workspace
+          // guidance template instead of priming its own Session or copying
+          // any earlier chat. Only after this fork can a file be built here.
+          setState((previous) => ({ ...previous, state: 'warming', warming: true, error: '' }))
+          const template = await ensureWorkspaceGuidanceTemplate(
+            { sessions, remotes, workspaces }, workspaceId, labelsRef.current, guidanceHashRef.current,
+          )
+          if (disposed || draftRef.current !== draft) return
+          id = await sessions.fork({ sessionId: template.id })
+          created = { id, preset: template.preset }
+          warmedByTemplate = true
+        } else {
+          created = await createDeckChatSession(sessions, remotes, workspaceId)
+          id = created.id
+        }
         if (disposed || draftRef.current !== draft) return
         draft.preset = created.preset
         draft.sessionId = id
-        setState((previous) => ({ ...previous, sessionId: id, state: 'starting', warming: false, preset: created.preset, error: '' }))
+        setState((previous) => ({
+          ...previous, sessionId: id, state: warmedByTemplate ? 'warming' : 'starting',
+          warming: warmedByTemplate, preset: created.preset, error: '',
+        }))
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
         draft.reference = reference
         await reference.ready
@@ -626,7 +752,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
           reference.release()
           return
         }
-        if (strictRef.current) {
+        if (strictAtStart && !warmedByTemplate) {
           // Opt-in slow path: a full model turn pre-reads the guidance before
           // the composer is exposed. Off by default; DSH's native instruction
           // loader supplies AGENTS.md to the first request in Standard mode.
@@ -713,7 +839,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
       try { draft.dispose?.() } catch { /* already disposed */ }
       try { draft.reference?.release?.() } catch { /* already released */ }
     }
-  }, [active, workspaceId, sessions, conversation, attempt])
+  }, [active, workspaceId, sessions, remotes, workspaces, conversation, attempt])
 
   const retry = useCallback(() => {
     if (draftRef.current?.composerBlocked && draftRef.current?.sessionId) {

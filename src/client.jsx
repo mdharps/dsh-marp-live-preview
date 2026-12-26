@@ -25,7 +25,7 @@ import { styles } from './styles.js'
 import { HIGHLIGHT_THEMES, tokenColor, tokenizeMarkdown } from './markdown-highlight.js'
 import {
   AgentChat, ChatSetupBar, createChatBridge, useDeckChats, useDraftChat,
-  useStrictGuidancePreference, useWorkspaceGuidance,
+  useStrictGuidancePreference, useWorkspaceGuidance, forgetWorkspaceGuidanceTemplate,
 } from './agent-chat.jsx'
 import { DeckConversationHost, NewDeckConversationHost } from './native-conversation.jsx'
 import { GithubIcon, GithubSyncDialog } from './github-panel.jsx'
@@ -1103,13 +1103,14 @@ export function MarpPanel({
   const nativeChat = typeof SessionProvider === 'function' && typeof renderSlot === 'function'
   const [strictGuidance, setStrictGuidance] = useStrictGuidancePreference()
   const guidanceState = useWorkspaceGuidance(deck?.workspaceId ?? projectFiles.workspace?.id ?? null)
+  const guidanceHash = guidanceState.guidance?.hash || ''
   const warmingLabels = {
     warming: strictGuidance ? t('agentWarming') : t('agentStarting'),
     preparing: strictGuidance ? t('agentPreparing') : t('agentStarting'),
     failed: t('agentWarmupFailed'),
     retry: t('retry'),
   }
-  const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance)
+  const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance, guidanceHash)
   const newDeckAgent = useDraftChat(
     chatBridge,
     projectFiles.workspace?.id,
@@ -1117,9 +1118,9 @@ export function MarpPanel({
     '',
     { failed: warmingLabels.failed },
     strictGuidance,
+    guidanceHash,
   )
   const [sessionGuidanceHashes, setSessionGuidanceHashes] = useState({})
-  const guidanceHash = guidanceState.guidance?.hash || ''
   useEffect(() => {
     if (!guidanceHash) return
     const ids = [chats.active?.sessionId, newDeckAgent.sessionId].filter((id) => typeof id === 'string' && id)
@@ -2962,7 +2963,11 @@ export function MarpPanel({
       guidanceState={guidanceState}
       activePreset={chats.active?.preset ?? null}
       staleGuidance={staleGuidance}
-      onFreshChat={() => { if (deck.path) void chats.retry(deck.path) }}
+      onFreshChat={() => {
+        const workspaceId = deck?.workspaceId ?? projectFiles.workspace?.id
+        if (workspaceId) forgetWorkspaceGuidanceTemplate(workspaceId)
+        if (deck.path) void chats.retry(deck.path)
+      }}
       strictGuidance={strictGuidance}
       onStrictGuidanceChange={setStrictGuidance}
       deck={deck}

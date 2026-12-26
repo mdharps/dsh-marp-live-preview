@@ -1,6 +1,6 @@
 {
   "name": "dsh-marp-live-preview",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Live Marp slide preview with native DSH coding chat, safe exports, deck-repository Git sync and PDF worksheet previews.",
   "license": "MIT",
   "author": "mdharps",
