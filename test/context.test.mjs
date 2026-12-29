@@ -31,13 +31,11 @@ async function contextHost(t) {
   const promptContexts = []
   const tools = []
   const routes = []
-  const agents = new Map()
   const ctx = {
     effect(fn) { return fn() },
     logger: { error() {} },
     webServer: { register(route) { routes.push(route); return () => {} } },
     get(name) { return name === 'workspaceRegistry' ? workspaceRegistry : undefined },
-    agents: { get: (sessionId) => agents.get(sessionId) },
     on(event, listener) { listeners.push([event, listener]); return () => {} },
     tools: { register(definition) { tools.push(definition); return () => {} } },
     systemPrompt: { context(definition) { promptContexts.push(definition); return () => {} } },
@@ -59,12 +57,12 @@ async function contextHost(t) {
     body: JSON.stringify({ workspaceId: 'workspace-a' }),
   })
   assert.equal(chosen.status, 200)
-  return { endpoint, listeners, promptContexts, tools, workspace, deckFile, agents }
+  return { endpoint, listeners, promptContexts, tools, workspace, deckFile }
 }
 
 test('the Host entry registers only the scoped guidance hook/tool and no system-prompt context', async (t) => {
   const { listeners, promptContexts, tools } = await contextHost(t)
-  assert.deepEqual(inject, ['webServer', 'agents', 'tools'], 'the plugin needs tools only for the Marp-scoped guidance loader')
+  assert.deepEqual(inject, ['webServer', 'tools'], 'the plugin needs only web routes and the Marp-scoped guidance loader')
   assert.deepEqual(listeners.map(([event]) => event), ['agent/pre-step', 'session/event'], 'only the scoped guidance listener may hook agent lifecycle')
   assert.equal(typeof listeners[0][1], 'function')
   assert.equal(tools.length, 1)
@@ -165,47 +163,15 @@ test('the removed session-context endpoint is not exposed; only explicit home/de
   assert.equal(deck.deck.name, 'demo.md')
 })
 
-test('the warmup endpoint runs the readiness turn before the client exposes input and reports missing sessions', async (t) => {
-  const { endpoint, agents } = await contextHost(t)
-  const messages = []
-  const events = []
-  agents.set('session-one', {
-    session: {
-      get seq() { return events.length },
-      snapshotEvents(fromSeq = 0) { return events.filter((event) => event.seq >= fromSeq) },
-    },
-    followup(message) {
-      messages.push(message)
-      events.push({ seq: events.length, type: 'user/message', data: message })
-      events.push({ seq: events.length, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
-    },
-    async whenIdle() { await Promise.resolve() },
-  })
+test('the legacy pre-read warmup endpoint is removed', async (t) => {
+  const { endpoint } = await contextHost(t)
   const response = await fetch(`${endpoint}/api/marp-preview/session-warmup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sessionId: 'session-one' }),
   })
-  assert.equal(response.status, 200)
-  assert.deepEqual(await response.json(), { ok: true, warmed: true })
-  assert.equal(messages.length, 1)
-  assert.equal(messages[0].source.kind, 'marp-live-warmup')
-  assert.match(messages[0].content[0].text, /AGENTS\.md/)
-
-  const missing = await fetch(`${endpoint}/api/marp-preview/session-warmup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sessionId: 'not-a-session' }),
-  })
-  assert.equal(missing.status, 404)
-  assert.equal((await missing.json()).code, 'session_not_found')
-  const invalid = await fetch(`${endpoint}/api/marp-preview/session-warmup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sessionId: '' }),
-  })
-  assert.equal(invalid.status, 400)
-  assert.equal((await invalid.json()).code, 'invalid_session')
+  assert.equal(response.status, 404)
+  assert.equal((await response.json()).code, 'not_found')
 })
 
 test('GET /guidance probes the selected home read-only and its hash changes with the guidance', async (t) => {

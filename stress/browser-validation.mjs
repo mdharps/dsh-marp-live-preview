@@ -150,22 +150,10 @@ const fakeGit = {
 const exportCalls = []
 let fakeExportFailures = 0
 const fakeExportWrittenFormats = new Set()
-// The optional chat bridge below uses the real client hooks. Readiness is a
-// Host operation, so hold its completion for the two gate checks (an existing
-// deck chat and the first New deck window) while the browser proves the
-// composer is still unavailable. Every other readiness turn resolves at once.
-const warmupCalls = []
-let warmupHeld = true
-const warmupWaiters = []
-const releaseWarmups = () => {
-  warmupHeld = false
-  while (warmupWaiters.length > 0) warmupWaiters.shift()()
-}
-const warmSession = async (sessionId) => {
-  warmupCalls.push(sessionId)
-  if (warmupHeld) await new Promise((resolve) => warmupWaiters.push(resolve))
-  return { ok: true, warmed: true }
-}
+// The optional chat bridge below uses the real client hooks against a
+// deterministic fake DSH bridge. There is no readiness/warmup turn: creating a
+// chat only binds its Session, and manifest guidance is injected by the Host
+// when a human prompt runs.
 const fakeExportService = {
   async exportDeck(payload) {
     exportCalls.push({ path: payload.path, format: payload.format, contentLength: typeof payload.content === 'string' ? payload.content.length : null, content: payload.content })
@@ -207,7 +195,6 @@ const fakeExportService = {
 const handler = createMarpPreviewHandler({
   getWorkspaces: () => workspaces,
   initialHomeWorkspaceId: null,
-  warmSession,
   openTerminal: async (directory) => {
     if (terminalFailure) throw terminalFailure
     terminalCalls.push(directory)
@@ -861,22 +848,21 @@ try {
     text: document.querySelector('.mp-chat-pane')?.innerText ?? '',
     sessionCount: window.__MarpTestControls.sessions.size,
     createCount: window.__MarpTestControls.creates.length,
-    warmupCount: window.__MarpTestWarmupCalls ?? 0,
   }))
   const idleSessions = await chatSessions()
   record('S24b opening a deck starts no agent and runs no readiness turn: the chat waits for Start',
-    idleSessions.length === 0 && idleUi.createCount === 0 && idleUi.sessionCount === 0 && warmupCalls.length === 0 &&
+    idleSessions.length === 0 && idleUi.createCount === 0 && idleUi.sessionCount === 0 &&
       idleUi.disabled && idleUi.text.includes('Start deck chat') && idleUi.text.includes('No AGENTS.md found'),
-    JSON.stringify({ warmupCalls: warmupCalls.length, sessions: idleSessions.length, disabled: idleUi.disabled, text: idleUi.text.slice(0, 240) }))
+    JSON.stringify({ sessions: idleSessions.length, disabled: idleUi.disabled, text: idleUi.text.slice(0, 240) }))
   await chatPane.getByRole('button', { name: 'Start deck chat' }).click()
   await chatPane.getByText('Ready', { exact: true }).waitFor({ timeout: 5000 })
   const startedSessions = await chatSessions()
   const firstCreate = await page.evaluate(() => window.__MarpTestControls.creates[0] ?? null)
   const startedText = await chatPane.innerText()
   record('S24c Start creates the deck chat under the Standard preset with no extra model turn',
-    startedSessions.length === 1 && firstCreate?.agentPreset === 'standard' && warmupCalls.length === 0 &&
+    startedSessions.length === 1 && firstCreate?.agentPreset === 'standard' &&
       startedSessions[0].prompts.length === 0 && (await chatInput.isEnabled()) && startedText.includes('Mode: Standard mode'),
-    JSON.stringify({ create: firstCreate, warmupCalls: warmupCalls.length, sessions: startedSessions.length }))
+    JSON.stringify({ create: firstCreate, sessions: startedSessions.length }))
   await chatPane.getByRole('button', { name: 'Add deck to prompt' }).click()
   await page.waitForFunction(() => window.__MarpTestControls.draftInitializations.some((entry) => entry.prompt.startsWith('Deck: `')))
   const referenceDraft = await page.evaluate(() => window.__MarpTestControls.draftInitializations.at(-1))
@@ -906,7 +892,7 @@ try {
   await chooseFile('02-parallel-crlf.md')
   await chatPane.getByText('Talking to the agent about 02-parallel-crlf.md').waitFor({ timeout: 5000 })
   await chatPane.getByRole('button', { name: 'Start deck chat' }).waitFor({ timeout: 5000 })
-  record('S24e switching to another deck also waits for its own Start action before creating a session', (await chatSessions()).length === 1 && warmupCalls.length === 0)
+  record('S24e switching to another deck also waits for its own Start action before creating a session', (await chatSessions()).length === 1)
   await chatPane.getByRole('button', { name: 'Start deck chat' }).click()
   await chatPane.getByText('Ready', { exact: true }).waitFor({ timeout: 5000 })
   await chatInput.fill('second task B')
@@ -946,103 +932,6 @@ try {
   await chatPane.getByText('Ready', { exact: true }).waitFor({ timeout: 4000 })
   await page.waitForTimeout(700)
   assert.match(await counter.innerText(), /Slide 1 of 8/)
-  // S24f: the opt-in pre-read checkbox brings back the old readiness turn as
-  // an explicit slow path, and only for chats started while it is checked.
-  const sessionsBeforePreRead = (await chatSessions()).map((item) => item.id)
-  await openDeckFromLibrary('03-tricky-boundaries.md')
-  await chatPane.getByText('Talking to the agent about 03-tricky-boundaries.md').waitFor({ timeout: 5000 })
-  await chatPane.getByRole('button', { name: 'Start deck chat' }).waitFor({ timeout: 5000 })
-  const preReadToggle = chatPane.getByRole('checkbox', { name: 'Pre-read guidance' })
-  await preReadToggle.check()
-  await page.waitForFunction(() => localStorage.getItem('dsh.marp-live-preview.strict-guidance') === '1')
-const warmupsBeforePreRead = warmupCalls.length
-await chatPane.getByRole('button', { name: 'Start deck chat' }).click()
-for (let attempt = 0; attempt < 40 && warmupCalls.length === warmupsBeforePreRead; attempt += 1) await page.waitForTimeout(100)
-const preReadTemplateId = warmupCalls.at(-1)
-const preReadSessionId = await page.evaluate((before) => [...window.__MarpTestControls.sessions.keys()].find((id) => !before.includes(id)), sessionsBeforePreRead)
-const preReadWarming = await page.evaluate(() => ({
-  disabled: document.querySelector('#mp-agent-prompt')?.disabled === true,
-  text: document.querySelector('.mp-chat-pane')?.innerText ?? '',
-}))
-record('S24f checking Pre-read guidance primes one guidance template per workspace: the composer is locked until the template has finished reading',
-  warmupCalls.length === warmupsBeforePreRead + 1 && warmupCalls.at(-1) === preReadSessionId && !sessionsBeforePreRead.includes(preReadSessionId) &&
-    preReadWarming.disabled && preReadWarming.text.includes('Reading AGENTS.md'),
-  JSON.stringify({ warmupCalls: warmupCalls.length, templateId: preReadSessionId, disabled: preReadWarming.disabled, text: preReadWarming.text.slice(0, 200) }))
-releaseWarmups()
-await chatPane.getByText('Ready', { exact: true }).waitFor({ timeout: 5000 })
-await page.waitForFunction(() => window.__MarpTestControls.forks.length > 0)
-const afterPreRead = await page.evaluate((templateId) => ({
-  forks: window.__MarpTestControls.forks.slice(),
-  archived: [...window.__MarpTestControls.archived],
-  template: (() => {
-    const record = window.__MarpTestControls.sessions.get(templateId)
-    return record ? { title: record.title, prompts: record.prompts.length, entries: JSON.stringify(record.session.eventSource.getSnapshot().entries) } : null
-  })(),
-  sessions: [...window.__MarpTestControls.sessions.entries()].map(([id, record]) => ({
-    id, title: record.title, prompts: record.prompts.length,
-    entries: JSON.stringify(record.session.eventSource.getSnapshot().entries),
-  })),
-}), preReadTemplateId)
-const preReadFork = afterPreRead.forks.find((fork) => fork.source === preReadTemplateId)
-const preReadChat = afterPreRead.sessions.find((entry) => entry.id === preReadFork?.child)
-record('S24h the pre-read chat is forked from the archived reading-only template, not run on the template itself',
-  Boolean(preReadFork) && preReadFork.child !== preReadTemplateId &&
-    afterPreRead.archived.includes(preReadTemplateId) && !afterPreRead.archived.includes(preReadFork.child) &&
-    afterPreRead.template?.prompts === 0 && preReadChat?.prompts === 0 &&
-    preReadChat?.entries.includes('Inherited reading-only guidance context') === true,
-  JSON.stringify({ templateId: preReadTemplateId, fork: preReadFork, archived: afterPreRead.archived, template: afterPreRead.template && { title: afterPreRead.template.title, prompts: afterPreRead.template.prompts }, chatTitle: preReadChat?.title }))
-await chatInput.fill('pre-read secret answer')
-await chatPane.getByRole('button', { name: 'Send to agent' }).click()
-await chatPane.getByText('Working', { exact: true }).waitFor({ timeout: 4000 })
-await page.waitForFunction((id) => window.__MarpTestControls.sessions.get(id)?.prompts.length === 1, preReadFork.child)
-await page.evaluate((id) => window.__MarpTestControls.complete(id, 'Finished pre-read secret answer'), preReadFork.child)
-await chatPane.getByText('Ready', { exact: true }).waitFor({ timeout: 4000 })
-const templateAfterChat = await page.evaluate((templateId) => {
-  const record = window.__MarpTestControls.sessions.get(templateId)
-  return {
-    prompts: record.prompts.length,
-    entries: JSON.stringify(record.session.eventSource.getSnapshot().entries),
-  }
-}, preReadTemplateId)
-record('S24i the template stays reading-only after the chat is used for a deck edit',
-  templateAfterChat.prompts === 0 && !templateAfterChat.entries.includes('pre-read secret answer') &&
-    !templateAfterChat.entries.includes('Finished pre-read secret answer') &&
-    (await chatPane.innerText()).includes('Finished pre-read secret answer'),
-  JSON.stringify({ templateId: preReadTemplateId, templatePrompts: templateAfterChat.prompts }))
-// A second pre-read window must fork only the pristine guidance template,
-// never the 03-tricky-boundaries chat that just edited a deck.
-const sessionsBeforePreReadNewDeck = (await chatSessions()).map((item) => item.id)
-const forksBeforePreReadNewDeck = await page.evaluate(() => window.__MarpTestControls.forks.length)
-const warmupsBeforePreReadNewDeck = warmupCalls.length
-await panel.locator('.mp-newdeck-button').click()
-const preReadNewDeckDialog = page.getByRole('dialog', { name: 'New deck' })
-await preReadNewDeckDialog.waitFor({ timeout: 3000 })
-await page.waitForFunction((count) => window.__MarpTestControls.sessions.size === count + 1, sessionsBeforePreReadNewDeck.length)
-await page.waitForFunction((count) => window.__MarpTestControls.forks.length > count, forksBeforePreReadNewDeck)
-await page.waitForFunction(() => {
-  const fork = window.__MarpTestControls.forks.at(-1)
-  return Boolean(fork) && window.__MarpTestControls.sessions.get(fork.child)?.title === 'New deck'
-})
-const preReadNewDeck = await page.evaluate((before) => {
-  const id = [...window.__MarpTestControls.sessions.keys()].find((sessionId) => !before.includes(sessionId))
-  const record = window.__MarpTestControls.sessions.get(id)
-  return {
-    id, title: record?.title,
-    prompts: record?.prompts.length ?? -1,
-    entries: JSON.stringify(record?.session.eventSource.getSnapshot().entries ?? []),
-    fork: window.__MarpTestControls.forks.at(-1),
-  }
-}, sessionsBeforePreReadNewDeck)
-record('S24j a New deck window forks only the pristine reading template; it copies no earlier deck-build chat context',
-  preReadNewDeck.fork?.source === preReadTemplateId && preReadNewDeck.fork.child === preReadNewDeck.id &&
-    preReadNewDeck.title === 'New deck' && warmupCalls.length === warmupsBeforePreReadNewDeck && preReadNewDeck.prompts === 0 &&
-    preReadNewDeck.entries.includes('Inherited reading-only guidance context') &&
-    !preReadNewDeck.entries.includes('pre-read secret answer') && !preReadNewDeck.entries.includes('Finished pre-read secret answer') &&
-    !preReadNewDeck.entries.includes('slow task A') && !preReadNewDeck.entries.includes('Finished A'),
-  JSON.stringify({ templateId: preReadTemplateId, fork: preReadNewDeck.fork, newDeckSession: preReadNewDeck.id, prompts: preReadNewDeck.prompts, warmupCalls: warmupCalls.length }))
-await preReadNewDeckDialog.getByRole('button', { name: /Back to preview/ }).click()
-await page.waitForFunction(() => !document.querySelector('.mp-agent-window'))
-await preReadToggle.uncheck()
   await openDeckFromLibrary('01-first-steps.md')
   await editor.waitFor({ timeout: 5000 })
   const strictTray = panel.getByRole('navigation', { name: 'Open decks' })
@@ -1478,13 +1367,11 @@ await preReadToggle.uncheck()
   const activeTabBeforeNewDeck = await tray.locator('.mp-deck-tab.is-active').innerText()
   const treeBeforeNewDeck = await snapshotTree(testRoot)
   const sessionsBeforeNewDeck = await chatSessions()
-  const warmupsBeforeNewDeck = warmupCalls.length
   const newDeckRequests = []
   const recordNewDeckRequest = (request) => {
     if (request.url().startsWith(origin)) newDeckRequests.push(new URL(request.url()).pathname)
   }
   page.on('request', recordNewDeckRequest)
-  warmupHeld = true
   await newDeckButton.click()
   const newDeckDialog = page.getByRole('dialog', { name: 'New deck' })
   await newDeckDialog.waitFor({ timeout: 3000 })
@@ -1521,9 +1408,9 @@ await preReadToggle.uncheck()
       !newDeckRequests.some((pathname) => /\/(?:new-deck|save|render|terminal|watch)$/.test(pathname)),
     JSON.stringify({ overlayFillsRoot, backdropInert, freshSession: freshSessionRecord, filesUnchanged: treeAfterNewDeck === treeBeforeNewDeck, requests: newDeckRequests }))
   record('S32a New deck creates its Standard-mode chat as soon as the window opens but runs no readiness model turn and seeds no prompt',
-    warmupCalls.length === warmupsBeforeNewDeck && freshDraftRequests.length === 0 && freshSessionRecord?.prompts === 0 && freshSessionRecord?.blank === true &&
+    freshDraftRequests.length === 0 && freshSessionRecord?.prompts === 0 && freshSessionRecord?.blank === true &&
       (await editor.inputValue()) === deckBeforeNewDeck,
-    JSON.stringify({ sessionId: freshSession?.id, warmupCalls: warmupCalls.length, draftInitializations: freshDraftRequests.length, sentPrompts: freshSessionRecord?.prompts }))
+    JSON.stringify({ sessionId: freshSession?.id, draftInitializations: freshDraftRequests.length, sentPrompts: freshSessionRecord?.prompts }))
   await page.waitForTimeout(250)
   await newDeckDialog.getByRole('button', { name: /Back to preview/ }).click()
   await page.waitForFunction(() => !document.querySelector('.mp-agent-window'))

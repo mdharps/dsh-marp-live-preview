@@ -2,6 +2,8 @@
 
 **Published public on 21 December 2026; npm publication on 23 December 2026.** The source repository is **`https://github.com/mdharps/dsh-marp-live-preview`** (visibility `public`, default branch `main`, MIT). The package is published on npm as **`dsh-marp-live-preview`**; first public version **`3.3.0`**. This file is the verification record and the remaining manual follow-ups.
 
+> **Historical record for v3.4.0 and earlier.** The pre-read guidance checkbox, reading-only template/fork priming, `marp-live-warmup` turn and `/session-warmup` endpoint described below were removed on main after v3.4.0. Current guidance is manifest-driven and automatic; see README's unreleased-main notes.
+
 Current release: **v3.4.0** — one reading-only guidance template per workspace, forked per pre-read chat. `package.json` / `package-lock.json` **3.4.0**; `client.js` rebuilt from `src/client.jsx` (396,967 bytes). Runtime commits: `29c64ad` and `bbe1ff0`. Previous releases: **v3.3.0** (npm-published; `0831368`), **v3.2.1** (`d01797a`, evidence `40e6e48`), **v3.2.0** (`feac7c9`, evidence `c7e1294`), **v3.1.0** (`d3a655b`, evidence `04b6470`), **v3.0.0** (`c0e1151`, evidence `693b3d1`).
 
 ## v3.4.0 verification (26 December 2026)

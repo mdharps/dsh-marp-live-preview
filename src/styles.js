@@ -950,8 +950,6 @@ html[data-platform='darwin'] .mp-topbar {
 .mp-chat-setup-button { padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 10px; line-height: 1.4; cursor: pointer; }
 .mp-chat-setup-button:hover { border-color: var(--dsw-alias-brand-primary); }
 .mp-chat-setup-button:disabled { opacity: 0.6; cursor: default; }
-.mp-chat-setup-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--dsw-alias-label-secondary); cursor: pointer; }
-.mp-chat-setup-toggle input { width: 11px; height: 11px; margin: 0; }
 .mp-chat-inline-action { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font: inherit; text-decoration: underline; cursor: pointer; }
 .mp-chat-checks > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .mp-chat-checks-count { padding: 0 5px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); font-size: 9px; }

@@ -1,10 +1,9 @@
 import { createMarpPreviewHandler } from './lib/api.js'
 import { API_PREFIX } from './lib/deck-service.js'
-import { createAgentWarmup } from './lib/agent-warmup.js'
 import { createGuidanceDelivery } from './lib/guidance-delivery.js'
 
 /** @type {string[]} */
-export const inject = ['webServer', 'agents', 'tools']
+export const inject = ['webServer', 'tools']
 
 /**
  * Host half of the Marp live preview.
@@ -30,9 +29,6 @@ export function apply(ctx, config = {}) {
       })
   const handler = createMarpPreviewHandler({
     initialHomeWorkspaceId: null,
-    warmSession: createAgentWarmup({
-      getAgent: (sessionId) => ctx.agents.get(sessionId),
-    }),
     registerSession: (sessionId) => guidance?.markSession(sessionId) ?? false,
     getWorkspaces: () => {
       const registry = ctx.get('workspaceRegistry')
@@ -102,12 +98,11 @@ export function apply(ctx, config = {}) {
     ctx.tools?.register?.(guidance.tool)
   }
 
-  // The deck chat is a native DSH conversation. Before the composer is exposed,
-  // the client asks this Host to run one plugin-owned readiness turn; DSH's
-  // built-in agent-instructions source loads the workspace AGENTS.md chain for
-  // that first request and the agent reads/obeys it before any user input.
-  // For an opt-in workspace manifest, registered deck chats additionally get a
-  // scoped per-turn guidance packet at pre-step (selected recipe + target
-  // context). Unregistered DSH chats, and workspaces without the manifest, are
-  // unchanged; there is still no addressee wrapper or seeded New deck brief.
+  // The deck chat is a native DSH conversation. DSH's built-in
+  // agent-instructions source loads the workspace AGENTS.md chain on the first
+  // request; there is no plugin readiness turn. For an opt-in workspace
+  // manifest, registered deck chats get a scoped per-turn guidance packet at
+  // pre-step (selected recipe + target context). Unregistered DSH chats, and
+  // workspaces without the manifest, are unchanged; there is still no
+  // addressee wrapper or seeded New deck brief.
 }

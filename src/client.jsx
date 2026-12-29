@@ -25,7 +25,7 @@ import { styles } from './styles.js'
 import { HIGHLIGHT_THEMES, tokenColor, tokenizeMarkdown } from './markdown-highlight.js'
 import {
   AgentChat, ChatSetupBar, createChatBridge, useDeckChats, useDraftChat,
-  useStrictGuidancePreference, useWorkspaceGuidance, forgetWorkspaceGuidanceTemplate,
+  useWorkspaceGuidance,
 } from './agent-chat.jsx'
 import { DeckConversationHost, NewDeckConversationHost } from './native-conversation.jsx'
 import { GithubIcon, GithubSyncDialog } from './github-panel.jsx'
@@ -1101,24 +1101,14 @@ export function MarpPanel({
     return () => observer.disconnect()
   }, [])
   const nativeChat = typeof SessionProvider === 'function' && typeof renderSlot === 'function'
-  const [strictGuidance, setStrictGuidance] = useStrictGuidancePreference()
   const guidanceState = useWorkspaceGuidance(deck?.workspaceId ?? projectFiles.workspace?.id ?? null)
   const guidanceHash = guidanceState.guidance?.hash || ''
-  const warmingLabels = {
-    warming: strictGuidance ? t('agentWarming') : t('agentStarting'),
-    preparing: strictGuidance ? t('agentPreparing') : t('agentStarting'),
-    failed: t('agentWarmupFailed'),
-    retry: t('retry'),
-  }
-  const chats = useDeckChats(chatBridge, deck, nativeChat, warmingLabels, strictGuidance, guidanceHash)
+  const chats = useDeckChats(chatBridge, deck, nativeChat)
   const newDeckAgent = useDraftChat(
     chatBridge,
     projectFiles.workspace?.id,
     newDeckOpen,
     '',
-    { failed: warmingLabels.failed },
-    strictGuidance,
-    guidanceHash,
   )
   const [sessionGuidanceHashes, setSessionGuidanceHashes] = useState({})
   useEffect(() => {
@@ -2964,12 +2954,8 @@ export function MarpPanel({
       activePreset={chats.active?.preset ?? null}
       staleGuidance={staleGuidance}
       onFreshChat={() => {
-        const workspaceId = deck?.workspaceId ?? projectFiles.workspace?.id
-        if (workspaceId) forgetWorkspaceGuidanceTemplate(workspaceId)
         if (deck.path) void chats.retry(deck.path)
       }}
-      strictGuidance={strictGuidance}
-      onStrictGuidanceChange={setStrictGuidance}
       deck={deck}
       canReference={chats.canReference}
       onReference={(text) => chats.addDeckReference(deck.path, text)}
@@ -3387,7 +3373,7 @@ export function MarpPanel({
                 <div className="mp-pane-head">
                   <div className="mp-pane-title"><span className="mp-chat-mark" aria-hidden="true">✦</span> Agent chat</div>
                   <span className={`mp-agent-state ${chats.active?.running ? 'is-running' : ''}`} aria-live="polite">
-                    {chats.active?.running ? 'Working' : chats.active?.ready ? 'Ready' : chats.active?.state === 'idle' ? t('agentIdle') : chats.active?.warming ? t('agentPreparing') : chats.active?.state === 'error' ? 'Unavailable' : t('agentStarting')}
+                    {chats.active?.running ? 'Working' : chats.active?.ready ? 'Ready' : chats.active?.state === 'idle' ? t('agentIdle') : chats.active?.state === 'error' ? 'Unavailable' : t('agentStarting')}
                   </span>
                 </div>
                 <div className="mp-chat-context" title={deck.path}>
@@ -3414,12 +3400,12 @@ export function MarpPanel({
                         <span>{t('agentIdleHint')}</span>
                         <button type="button" className="mp-primary-button" onClick={() => { void chats.start(deck.path) }}>{t('startDeckChat')}</button>
                       </>
-                    ) : chats.active?.warming ? t('agentWarming') : t('agentStarting')}
+                    ) : t('agentStarting')}
                   </div>
                 )}
               </section>
             ) : (
-              <AgentChat chats={chats} deck={deck} engine={chats.engine} onCancel={chats.cancel} onPrompt={chats.prompt} labels={warmingLabels} t={t} onStart={chats.start} meta={chatSetupBar} />
+              <AgentChat chats={chats} deck={deck} engine={chats.engine} onCancel={chats.cancel} onPrompt={chats.prompt} t={t} onStart={chats.start} meta={chatSetupBar} />
             )}
           </div>}
         </div>
@@ -3690,7 +3676,7 @@ export function MarpPanel({
                     ) : (
                       <>
                         <Spin />
-                        <span>{newDeckAgent.state === 'starting' ? t('startingDeckAgent') : newDeckAgent.state === 'warming' ? t('agentWarming') : t('loadingAgent')}</span>
+                        <span>{newDeckAgent.state === 'starting' ? t('startingDeckAgent') : t('loadingAgent')}</span>
                       </>
                     )}
                   </div>
