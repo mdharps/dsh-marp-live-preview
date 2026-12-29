@@ -38,11 +38,26 @@ export function apply(ctx, config = {}) {
       const registry = ctx.get('workspaceRegistry')
       const registered = typeof registry?.list === 'function' ? registry.list() : []
       if (registered.length > 0) {
-        return registered.map((workspace) => ({
-          id: String(workspace.id),
-          title: workspace.title,
-          path: workspace.path,
-        }))
+        // DSH 0.4 workspaces own an environment rather than a direct path:
+        // resolve the main directory of the default environment. The old
+        // direct `path` is kept only as a fallback for older/synthetic hosts.
+        const mainDirectory = (workspace) => {
+          if (typeof workspace?.path === 'string' && workspace.path) return workspace.path
+          const environments = registry?.environments
+          if (typeof environments?.mainDirectory !== 'function' || typeof workspace?.defaultEnvironmentId !== 'string') return ''
+          try {
+            return environments.mainDirectory(workspace.defaultEnvironmentId)
+          } catch {
+            return ''
+          }
+        }
+        return registered
+          .map((workspace) => ({
+            id: String(workspace.id),
+            title: workspace.title,
+            path: mainDirectory(workspace),
+          }))
+          .filter((workspace) => typeof workspace.path === 'string' && workspace.path.length > 0)
       }
 
       // Profiles without the workspace registry still offer the default

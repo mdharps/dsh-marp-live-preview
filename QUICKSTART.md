@@ -18,7 +18,7 @@ This guide takes a new user from a GitHub checkout to a working live Marp worksp
 
 | Component | What you need |
 |---|---|
-| DSH Desktop | Tested with **0.3.0-rc.3**; the plugin declares `engines.dsh` `^0.3.0-rc.3`. Other DSH versions are untested. |
+| DSH Desktop | Tested with **0.4.0-rc.2**; the plugin declares `engines.dsh` `^0.4.0-rc.2`. Other DSH versions are untested. |
 | Node.js / npm | **Node.js 22** (22.14 tested) and npm 10 (10.9 tested). The package declares `engines.node` `>=20`; Marp CLI requires Node.js >= 18. Node is needed for `npm ci`, export conversions and development — not for previewing/editing the already-built `client.js`. |
 | Git | Required to clone the plugin and for the GitHub dialog. Git for Windows bundles Git Credential Manager. |
 | Git Credential Manager (optional) | Needed for GitHub sign-in through the dialog; on macOS/Linux install it separately. |

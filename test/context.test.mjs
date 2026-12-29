@@ -13,7 +13,20 @@ async function contextHost(t) {
   await fs.mkdir(lesson, { recursive: true })
   const deckFile = path.join(lesson, 'demo.md')
   await fs.writeFile(deckFile, '---\nmarp: true\ntheme: default\n---\n\n# Demo\n', 'utf8')
-  const workspaces = [{ id: 'workspace-a', title: 'SampleDecks', path: workspace }]
+  // DSH 0.4 workspace shape: the directory lives on the default environment,
+  // not on the Workspace record itself.
+  const environments = new Map([['env-a', { id: 'env-a', resources: [{ kind: 'dir', path: workspace }] }]])
+  const workspaces = [{ id: 'workspace-a', title: 'SampleDecks', defaultEnvironmentId: 'env-a' }]
+  const workspaceRegistry = {
+    list: () => workspaces,
+    environments: {
+      mainDirectory(id) {
+        const environment = environments.get(id)
+        if (!environment) throw new Error(`unknown environment ${id}`)
+        return environment.resources[0].path
+      },
+    },
+  }
   const listeners = []
   const promptContexts = []
   const tools = []
@@ -23,7 +36,7 @@ async function contextHost(t) {
     effect(fn) { return fn() },
     logger: { error() {} },
     webServer: { register(route) { routes.push(route); return () => {} } },
-    get(name) { return name === 'workspaceRegistry' ? { list: () => workspaces } : undefined },
+    get(name) { return name === 'workspaceRegistry' ? workspaceRegistry : undefined },
     agents: { get: (sessionId) => agents.get(sessionId) },
     on(event, listener) { listeners.push([event, listener]); return () => {} },
     tools: { register(definition) { tools.push(definition); return () => {} } },
