@@ -1,9 +1,10 @@
 import { createMarpPreviewHandler } from './lib/api.js'
 import { API_PREFIX } from './lib/deck-service.js'
 import { createAgentWarmup } from './lib/agent-warmup.js'
+import { createGuidanceDelivery } from './lib/guidance-delivery.js'
 
 /** @type {string[]} */
-export const inject = ['webServer', 'agents']
+export const inject = ['webServer', 'agents', 'tools']
 
 /**
  * Host half of the Marp live preview.
@@ -14,13 +15,25 @@ export const inject = ['webServer', 'agents']
  * profile starts with no home selected, so the panel opens blank.
  *
  * @param {import('@deepseek-ai/cordis').Context} ctx
+ * @param {{ guidanceManifestPath?: string, guidance?: boolean }} [config]
  */
-export function apply(ctx) {
+export function apply(ctx, config = {}) {
+  // Scoped, manifest-driven guidance for chats launched from this panel. The
+  // session registry below is what keeps this feature off unrelated DSH chats;
+  // workspaces without a manifest are unaffected. Set guidance:false to turn
+  // the whole feature off without removing the plugin.
+  const guidance = config?.guidance === false
+    ? null
+    : createGuidanceDelivery({
+        manifestPath: typeof config?.guidanceManifestPath === 'string' ? config.guidanceManifestPath : 'context/harness-manifest.json',
+        logger: ctx.logger,
+      })
   const handler = createMarpPreviewHandler({
     initialHomeWorkspaceId: null,
     warmSession: createAgentWarmup({
       getAgent: (sessionId) => ctx.agents.get(sessionId),
     }),
+    registerSession: (sessionId) => guidance?.markSession(sessionId) ?? false,
     getWorkspaces: () => {
       const registry = ctx.get('workspaceRegistry')
       const registered = typeof registry?.list === 'function' ? registry.list() : []
@@ -64,10 +77,22 @@ export function apply(ctx) {
     'marp-live-preview: authenticated API routes',
   )
 
+  if (guidance) {
+    // The pre-step listener always calls next() first and only touches sessions
+    // this panel registered. The tool is globally registered by DSH but refuses
+    // calls outside those sessions; no system-prompt or other agent context is
+    // added and the wider DSH profile is otherwise unchanged.
+    ctx.on('agent/pre-step', guidance.preStep, { prepend: true })
+    ctx.on('session/event', guidance.onSessionEvent)
+    ctx.tools?.register?.(guidance.tool)
+  }
+
   // The deck chat is a native DSH conversation. Before the composer is exposed,
   // the client asks this Host to run one plugin-owned readiness turn; DSH's
   // built-in agent-instructions source loads the workspace AGENTS.md chain for
   // that first request and the agent reads/obeys it before any user input.
-  // There is no prompt context, user-message hook, addressee wrapper or seeded
-  // New deck brief here.
+  // For an opt-in workspace manifest, registered deck chats additionally get a
+  // scoped per-turn guidance packet at pre-step (selected recipe + target
+  // context). Unregistered DSH chats, and workspaces without the manifest, are
+  // unchanged; there is still no addressee wrapper or seeded New deck brief.
 }

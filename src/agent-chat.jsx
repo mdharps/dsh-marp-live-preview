@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 const h = React.createElement
 const SESSION_WARMUP_ENDPOINT = '/api/marp-preview/session-warmup'
+const SESSION_REGISTER_ENDPOINT = '/api/marp-preview/session-register'
 const SETUP_API_BASE = '/api/marp-preview'
 const DECK_AGENT_PRESET = 'standard'
 const STRICT_GUIDANCE_KEY = 'dsh.marp-live-preview.strict-guidance'
@@ -260,6 +261,29 @@ async function prepareAgentForInput(sessionId, failedMessage = '') {
 }
 
 /**
+ * Tell the Host that this Session belongs to a Marp deck chat, so manifest-based
+ * guidance routing applies to its human prompts and nothing else in DSH. The
+ * call is lightweight (no model turn) and best-effort: a workspace without a
+ * guidance manifest, or a Host build without routing, simply stays untouched.
+ * @param {string} sessionId
+ */
+async function registerDeckSession(sessionId) {
+  if (typeof sessionId !== 'string' || !sessionId) return false
+  try {
+    const response = await fetch(SESSION_REGISTER_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId }),
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/**
  * Use DSH's per-session composer block when the native Conversation can honour
  * it. This keeps the composer inert while the readiness turn streams (and lets
  * the user see/answer any tool approval in the live transcript). Hosts without
@@ -415,6 +439,7 @@ export function useDeckChats(bridge, deck, nativeChat = false, labels = {}, stri
           chat.presetChoice = adoptedPresetRef.current.get(path) ?? null
         }
         if (attachedRef.current.get(path) !== chat) return null
+        await registerDeckSession(id)
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
         chat.reference = reference
         await reference.ready
@@ -749,6 +774,7 @@ export function useDraftChat(bridge, workspaceId, active, initialPrompt = '', la
           ...previous, sessionId: id, state: warmedByTemplate ? 'warming' : 'starting',
           warming: warmedByTemplate, preset: created.preset, error: '',
         }))
+        await registerDeckSession(id)
         const reference = sessions.retain(id, { source: 'gateway', facets: { conversation: true } })
         draft.reference = reference
         await reference.ready

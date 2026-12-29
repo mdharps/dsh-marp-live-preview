@@ -16,6 +16,7 @@ async function contextHost(t) {
   const workspaces = [{ id: 'workspace-a', title: 'SampleDecks', path: workspace }]
   const listeners = []
   const promptContexts = []
+  const tools = []
   const routes = []
   const agents = new Map()
   const ctx = {
@@ -25,6 +26,7 @@ async function contextHost(t) {
     get(name) { return name === 'workspaceRegistry' ? { list: () => workspaces } : undefined },
     agents: { get: (sessionId) => agents.get(sessionId) },
     on(event, listener) { listeners.push([event, listener]); return () => {} },
+    tools: { register(definition) { tools.push(definition); return () => {} } },
     systemPrompt: { context(definition) { promptContexts.push(definition); return () => {} } },
   }
   apply(ctx)
@@ -44,14 +46,93 @@ async function contextHost(t) {
     body: JSON.stringify({ workspaceId: 'workspace-a' }),
   })
   assert.equal(chosen.status, 200)
-  return { endpoint, listeners, promptContexts, workspace, deckFile, agents }
+  return { endpoint, listeners, promptContexts, tools, workspace, deckFile, agents }
 }
 
-test('the Host entry registers no prompt context, agent hook or synthetic user-message interceptor', async (t) => {
-  const { listeners, promptContexts } = await contextHost(t)
-  assert.deepEqual(inject, ['webServer', 'agents'], 'the plugin uses agents only for the readiness turn, not prompt assembly')
-  assert.deepEqual(listeners, [], 'the plugin must not register agent/pre-step or other agent listeners')
+test('the Host entry registers only the scoped guidance hook/tool and no system-prompt context', async (t) => {
+  const { listeners, promptContexts, tools } = await contextHost(t)
+  assert.deepEqual(inject, ['webServer', 'agents', 'tools'], 'the plugin needs tools only for the Marp-scoped guidance loader')
+  assert.deepEqual(listeners.map(([event]) => event), ['agent/pre-step', 'session/event'], 'only the scoped guidance listener may hook agent lifecycle')
+  assert.equal(typeof listeners[0][1], 'function')
+  assert.equal(tools.length, 1)
+  assert.equal(tools[0].name, 'guidance_load')
   assert.deepEqual(promptContexts, [], 'the plugin must not add runtime or system prompt context')
+})
+
+test('session registration scopes manifest guidance to Marp chats; an unregistered DSH chat is untouched', async (t) => {
+  const { endpoint, listeners, tools, workspace, deckFile } = await contextHost(t)
+  const boxGuide = path.join(workspace, 'context')
+  await fs.mkdir(boxGuide, { recursive: true })
+  await fs.mkdir(path.join(workspace, 'tools'), { recursive: true })
+  await fs.writeFile(path.join(workspace, 'AGENTS.md'), '# Policy\n\nAlways follow the repository policy.\n', 'utf8')
+  await fs.writeFile(path.join(boxGuide, 'box.md'), '# Boxes\n\nUse the canonical box layout.\n', 'utf8')
+  await fs.writeFile(path.join(workspace, 'tools', 'context.mjs'), [
+    "import fs from 'node:fs'",
+    "const args = process.argv.slice(2)",
+    "const text = fs.readFileSync(args[0], 'utf8')",
+    "const wanted = args.includes('--slides') ? args[args.indexOf('--slides') + 1].split(',').filter(Boolean).map(Number) : []",
+    "console.log(`${args[0]}: ${text.split(/^---$/m).filter((part) => part.trim()).length} rendered slides`)",
+    "for (const n of wanted) console.log(`\\n===== slide ${n} =====\\n${text.split(/^---$/m).map((part) => part.trim()).filter(Boolean)[n - 1] ?? ''}`)",
+  ].join('\n'), 'utf8')
+  await fs.writeFile(path.join(boxGuide, 'harness-manifest.json'), JSON.stringify({
+    version: 1,
+    guidanceRoots: ['AGENTS.md', 'context'],
+    telemetry: { file: '.harness/guidance-metrics.jsonl' },
+    target: {
+      deckGlobs: ['lessons/**/*.md'],
+      contextCommand: [process.execPath, 'tools/context.mjs', '{deck}', '--slides', '{slides}'],
+      contextTimeoutMs: 5000,
+      maxSlides: 4,
+      maxTokens: 1200,
+    },
+    verification: { command: ['py', 'tools/check-deck.py', '{deck}', '--slides', '{slides}'] },
+    core: { id: 'core', role: 'core', title: 'Core', always: true, sources: ['AGENTS.md'], triggers: [], maxTokens: 500 },
+    recipes: [{ id: 'box-grids', role: 'recipe', title: 'Boxed grids', description: 'Boxes.', sources: ['context/box.md'], triggers: ['boxed', 'columns'], priority: 100, maxTokens: 100 }],
+    onDemand: [],
+    referenceOnly: [],
+    deprecated: [],
+  }, null, 2), 'utf8')
+
+  const prompt = 'In lessons/algebra/demo/demo.md change slides 1 and 1 to boxed columns.'
+  const message = { id: 'm1', role: 'user', content: [{ type: 'text', text: prompt }], source: { kind: 'user' } }
+  const preStep = listeners.find(([event]) => event === 'agent/pre-step')[1]
+  const enter = async () => ({ kind: 'enter', messages: [message] })
+  const registeredAgent = { session: { id: 'session-one', header: { cwd: workspace }, deriveMessages: () => [] } }
+
+  // Before registration the session is an ordinary DSH chat: untouched.
+  const before = await preStep({ agent: registeredAgent, messages: [message], step: 1 }, enter)
+  assert.equal(before.messages.length, 1)
+
+  const register = await fetch(`${endpoint}/api/marp-preview/session-register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId: 'session-one' }),
+  })
+  assert.equal(register.status, 200)
+  assert.deepEqual(await register.json(), { ok: true, registered: true })
+  const badRegister = await fetch(`${endpoint}/api/marp-preview/session-register`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: '' }),
+  })
+  assert.equal(badRegister.status, 400)
+  assert.equal((await fetch(`${endpoint}/api/marp-preview/session-register`)).status, 405)
+
+  const after = await preStep({ agent: registeredAgent, messages: [message], step: 1 }, enter)
+  assert.equal(after.messages.length, 2)
+  const injected = after.messages[1]
+  assert.equal(injected.source.kind, 'guidance-router')
+  assert.equal(injected.source.form, 'instructions')
+  assert.match(injected.content[0].text, /## 2\. Task recipe — Boxed grids/)
+  assert.match(injected.content[0].text, /===== slide 1 =====/)
+  const metrics = (await fs.readFile(path.join(workspace, '.harness', 'guidance-metrics.jsonl'), 'utf8')).trim().split(/\r?\n/).map((line) => JSON.parse(line))
+  assert.equal(metrics.filter((event) => event.type === 'inject').length, 1)
+
+  // The registered tool works for that chat and refuses an unregistered chat.
+  const listed = await tools[0].execute({}, { agent: registeredAgent })
+  assert.equal(listed.ok, true)
+  assert.match(listed.text, /Available guidance entries:/)
+  const refused = await tools[0].execute({ id: 'box-grids' }, { agent: { session: { id: 'session-other', header: { cwd: workspace } } } })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.code, 'out_of_scope')
 })
 
 test('the removed session-context endpoint is not exposed; only explicit home/deck APIs remain', async (t) => {

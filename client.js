@@ -2051,6 +2051,7 @@ window.__ModuleLoader__.load({
     var import_react = __toESM(require("react"), 1);
     var h = import_react.default.createElement;
     var SESSION_WARMUP_ENDPOINT = "/api/marp-preview/session-warmup";
+    var SESSION_REGISTER_ENDPOINT = "/api/marp-preview/session-register";
     var SETUP_API_BASE = "/api/marp-preview";
     var DECK_AGENT_PRESET = "standard";
     var STRICT_GUIDANCE_KEY = "dsh.marp-live-preview.strict-guidance";
@@ -2258,6 +2259,21 @@ window.__ModuleLoader__.load({
       }
       return true;
     }
+    async function registerDeckSession(sessionId) {
+      if (typeof sessionId !== "string" || !sessionId) return false;
+      try {
+        const response = await fetch(SESSION_REGISTER_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    }
     function setComposerBlock(conversation, sessionId, reason) {
       const blocks = conversation?.blocks;
       if (!sessionId || !blocks || typeof blocks.set !== "function") return false;
@@ -2375,6 +2391,7 @@ window.__ModuleLoader__.load({
               chat.presetChoice = adoptedPresetRef.current.get(path) ?? null;
             }
             if (attachedRef.current.get(path) !== chat) return null;
+            await registerDeckSession(id);
             const reference = sessions.retain(id, { source: "gateway", facets: { conversation: true } });
             chat.reference = reference;
             await reference.ready;
@@ -2736,6 +2753,7 @@ window.__ModuleLoader__.load({
               preset: created.preset,
               error: ""
             }));
+            await registerDeckSession(id);
             const reference = sessions.retain(id, { source: "gateway", facets: { conversation: true } });
             draft.reference = reference;
             await reference.ready;
